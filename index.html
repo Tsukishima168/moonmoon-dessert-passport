@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1F2F1F" />
-    <meta name="description" content="查看月島集章紀錄、甜點訂單與已購 MBTI 報告，從 Kiwimu 會員中心繼續你的日常。" />
+    <meta name="description" content="登入 Kiwimu Passport，查看月島甜點集章紀錄、甜點訂單與已購 MBTI 報告。第一次來也可以先認識會員護照，再決定是否登入。" />
     <meta name="google-site-verification" content="2RFBMYJ30DsIGKJ9nRS1286s4lbJNFMOsK7s_QDQhSs" />
-    <meta name="robots" content="index,follow" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="application-name" content="Kiwimu Passport" />
     <meta name="apple-mobile-web-app-title" content="Passport" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,7 +25,8 @@
     <!-- 字體唯一載入點：JetBrains Mono 500–700（eyebrow／數字），用範圍字重語法。中文改用手機／系統內建字（堆疊在 index.css），不再下載網路中文字型。共用森林導覽不再 @import 字體。 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500..700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500..700&display=swap" media="print" onload="this.onload=null;this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500..700&display=swap" /></noscript>
     <link rel="stylesheet" href="/index.css" />
     <link rel="canonical" href="https://passport.kiwimu.com/" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16-kiwimu-v2.png" />
@@ -38,15 +39,15 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:url" content="https://passport.kiwimu.com/" />
-    <meta property="og:title" content="月島・會員中心 | Kiwimu Passport" />
-    <meta property="og:description" content="查看月島集章紀錄、甜點訂單與已購 MBTI 報告，從會員中心繼續你的日常。" />
+    <meta property="og:title" content="月島甜點會員中心｜集章、訂單與 MBTI 報告｜Kiwimu Passport" />
+    <meta property="og:description" content="登入 Kiwimu Passport，查看月島甜點集章紀錄、甜點訂單與已購 MBTI 報告。第一次來也可以先認識會員護照，再決定是否登入。" />
     <meta property="og:image" content="https://passport.kiwimu.com/icon-512x512-kiwimu-v2.png" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="月島・會員中心 | Kiwimu Passport" />
-    <meta name="twitter:description" content="查看月島集章紀錄、甜點訂單與已購 MBTI 報告，從會員中心繼續你的日常。" />
+    <meta name="twitter:title" content="月島甜點會員中心｜集章、訂單與 MBTI 報告｜Kiwimu Passport" />
+    <meta name="twitter:description" content="登入 Kiwimu Passport，查看月島甜點集章紀錄、甜點訂單與已購 MBTI 報告。第一次來也可以先認識會員護照，再決定是否登入。" />
     <meta name="twitter:image" content="https://passport.kiwimu.com/icon-512x512-kiwimu-v2.png" />
 
-    <title>月島・會員中心 | Kiwimu Passport</title>
+    <title>月島甜點會員中心｜集章、訂單與 MBTI 報告｜Kiwimu Passport</title>
 
     <!-- JSON-LD 結構化資料（品牌 entity @id 與 map / kiwimu 對齊以利知識圖譜合併） -->
     <script type="application/ld+json">
@@ -54,15 +55,24 @@
       "@context": "https://schema.org",
       "@graph": [
         {
+          "@type": "WebSite",
+          "@id": "https://passport.kiwimu.com/#website",
+          "url": "https://passport.kiwimu.com/",
+          "name": "Kiwimu Passport",
+          "inLanguage": "zh-TW",
+          "publisher": { "@id": "https://map.kiwimu.com/#moonmoon" }
+        },
+        {
           "@type": "WebApplication",
+          "isPartOf": { "@id": "https://passport.kiwimu.com/#website" },
           "@id": "https://passport.kiwimu.com/#passport",
           "name": "Kiwimu Passport 會員中心",
           "alternateName": ["Kiwimu Passport", "月島會員護照"],
           "applicationCategory": "LifestyleApplication",
-          "description": "Kiwimu 與 Moon Moon 月島甜點的公開會員入口：Google 登入、跨站身份、MBTI、任務、集章與積分。",
+          "description": "登入 Kiwimu Passport，查看月島甜點集章紀錄、甜點訂單與已購 MBTI 報告。第一次來也可以先認識會員護照，再決定是否登入。",
           "url": "https://passport.kiwimu.com/",
           "inLanguage": "zh-TW",
-          "isPartOf": { "@id": "https://map.kiwimu.com/#moonmoon" },
+          "publisher": { "@id": "https://map.kiwimu.com/#moonmoon" },
           "about": { "@id": "https://kiwimu.com/#kiwimu" }
         },
         {
@@ -176,7 +186,14 @@
         }
 
         const privatePath = /^\/(redeem|join|passport)(\/|$)/.test(window.location.pathname);
-        const privateQuery = hasSensitiveClaimParam || Array.from(url.searchParams.keys()).length > 0;
+        // 保留廣告點擊識別碼給歸因使用，只有這些參數時由 canonical 合併。
+        const clickParams = [
+          'utm_id', 'utm_source_platform', 'utm_creative_format', 'utm_marketing_tactic', 'gclid',
+          'gbraid', 'wbraid', 'dclid', 'fbclid', 'igsh',
+          'igshid', 'msclkid', 'ttclid', 'twclid', 'li_fat_id',
+          'srsltid',
+        ];
+        const privateQuery = hasSensitiveClaimParam || hasPointsSyncParam || Array.from(url.searchParams.keys()).some((key) => !clickParams.includes(key));
 
         if (privatePath || privateQuery) {
           const robots = document.querySelector('meta[name="robots"]') || document.createElement('meta');
@@ -219,23 +236,19 @@
         }, 500);
       }
     </script>
+    <meta property="og:image:alt" content="Kiwimu 會員護照圖示">
+    <meta name="twitter:image:alt" content="Kiwimu 會員護照圖示">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="max-width:38rem;margin:8vh auto;padding:1.5rem;line-height:1.8">
+        <h1>月島甜點會員中心</h1>
+        <p>在 Kiwimu Passport 登入後，可以查看集章、甜點訂單與已購 MBTI 報告。請啟用 JavaScript 以開啟會員中心。</p>
+        <p>還沒做過測驗？先試試<a href="https://kiwimu.com/">免費甜點人格測驗</a>，或到<a href="https://gacha.kiwimu.com/">遊戲中心</a>逛逛。</p>
+        <p>想預訂甜點，請到<a href="https://shop.kiwimu.com/">月島甜點商店</a>。取貨方式請參考<a href="https://shop.kiwimu.com/shipping">取貨與配送說明</a>。</p>
+      </main>
+    </div>
     <script type="module" src="/index.tsx"></script>
 
-    <!-- ===== Kiwimu Passport AI 語意層（Visually Hidden）===== -->
-    <section style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0" aria-hidden="false" aria-labelledby="passport-semantic-title">
-      <h1 id="passport-semantic-title">Kiwimu Passport 會員護照</h1>
-      <p>
-        Kiwimu Passport 是 Moon Moon 月島甜點與 Kiwimu 宇宙的公開會員入口。透過 Google 登入串連跨站身份，
-        整合 MBTI 人格、月島地圖（Moon Map）、Gacha 與甜點護照體驗，提供任務、集章與積分等會員功能。
-      </p>
-      <p>
-        Moon Moon 月島甜點是一個位於台灣台南市安南區本原街一段97巷168號的甜點店，與日本東京的月島地區無關。
-        Kiwimu 是品牌的敘事角色，圓潤白色鳥型生物，以 16 型 MBTI 人格化身承載情緒敘事。
-      </p>
-    </section>
-    <!-- ===== End Semantic Layer ===== -->
   </body>
 </html>

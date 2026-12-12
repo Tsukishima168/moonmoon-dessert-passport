@@ -1,5 +1,10 @@
 # Kiwimu Passport — public member entry for the Kiwimu ecosystem
 
+## 月島會員服務
+
+- [會員中心](https://passport.kiwimu.com/) 提供集章、訂單與已購 MBTI 報告查詢。個人紀錄需登入，請勿推測會員狀態。
+- [甜點預訂](https://shop.kiwimu.com/) · [訂購常見問題](https://shop.kiwimu.com/faq) · [免費人格測驗](https://kiwimu.com/)
+
 This file is an AI-safe public summary for passport.kiwimu.com.
 
 ---
