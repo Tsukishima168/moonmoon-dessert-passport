@@ -32,7 +32,7 @@ import {
   saveSsoBrokerMode,
 } from '../lib/ssoBroker';
 import { trackAuthConversion } from '../../analytics';
-import { runAfterPendingDelivery } from '../lib/deliveryGate';
+import { registerPendingDelivery, runAfterPendingDelivery } from '../lib/deliveryGate';
 
 // ── Context ───────────────────────────────────────────────────────────────────
 
@@ -55,6 +55,10 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
   useEffect(() => {
     // 跨站 SSO：若 URL 帶有 ?redirect_to=，存到 sessionStorage 再清除 URL
     const params = new URLSearchParams(window.location.search);
+    let alive = true;
+    let authChanged = false;
+    let currentId: string | null = null;
+    let oauthReturn = params.has('code') && !params.has('liffClientId') && !params.has('liffRedirectUri');
     const incomingRedirect = params.get('redirect_to');
     const incomingSsoMode = getIncomingSsoMode(params);
     saveSsoBrokerMode(incomingSsoMode);
@@ -137,26 +141,36 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       }
     };
 
-    // 初始取得 session
-    client.auth.getSession().then(({ data: { session }, error: sessionError }) => {
-      if (sessionError) {
-        console.error('[SupabaseAuth] Session check failed:', sessionError);
-        setError('無法確認登入狀態，請確認網路後重新整理；若仍無法登入，請再使用 Google 登入。');
+    const receive = (currentUser: User | null) => {
+      if (!alive) return;
+      if (!currentUser) {
+        currentId = null;
+        handleSignedInUser(null);
+        return;
       }
-      handleSignedInUser(session?.user ?? null);
-      // 即使 PKCE exchange 默默失敗（無 session、無 error param），URL 仍可能殘留 ?code/state。
-      // helper 內部會檢查 hasOAuthCallbackSignal，沒東西清就 no-op，呼叫無副作用。
-      removeOAuthCallbackParamsFromCurrentUrl();
-    });
-
-    // 監聽 auth 狀態變化
-    const { data: { subscription } } = client.auth.onAuthStateChange(async (event, session) => {
-      const currentUser = session?.user ?? null;
-
+      if (currentId === currentUser.id) {
+        setUser(currentUser);
+        return;
+      }
+      currentId = currentUser.id;
+      const freshLogin = oauthReturn;
+      oauthReturn = false;
+      const type = freshLogin ? 'login_success' : 'session_restored';
+      const id = currentUser.id;
+      // Release Supabase's callback lock before RPCs. The popup waits at most 1.5s.
+      registerPendingDelivery(new Promise<void>(resolve => setTimeout(resolve, 0)).then(async () => {
+        if (!alive || currentId !== id) return;
+        const record = (name: string) => client.rpc('insert_user_event', {
+          p_event_type: name, p_site: 'passport', p_metadata: { source: type },
+        });
+        const writes = await Promise.all([record(type), record('site_visited'),
+          client.rpc('update_last_seen', { p_site: 'passport' })]);
+        if (writes.some(r => r.error)) console.warn('[Passport] activity unavailable');
+      }));
       // SSO conversion (passport = 5-site identity provider): fire the GA4
       // sign_up/login event only on a real sign-in (not INITIAL_SESSION /
       // TOKEN_REFRESHED), and before handleSignedInUser may redirect away.
-      if (currentUser && event === 'SIGNED_IN') {
+      if (freshLogin) {
         const createdAt = Date.parse(currentUser.created_at ?? '');
         const lastSignInAt = currentUser.last_sign_in_at
           ? Date.parse(currentUser.last_sign_in_at)
@@ -171,26 +185,40 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       handleSignedInUser(currentUser);
 
       if (currentUser) {
-        // Always ensure the deviceId points to the logged in user
         setDeviceId(currentUser.id);
-
         setError(null);
-
-        // 記錄活躍時間（fire-and-forget）
-        client.rpc('update_last_seen', { p_site: 'passport' }).then(() => {});
-        client.rpc('insert_user_event', {
-          p_event_type: 'site_visited',
-          p_site: 'passport',
-          p_metadata: {
-            site_id: 'passport',
-            source: 'auth_session',
-            path: window.location.pathname,
-          },
-        }).then(() => {});
       }
+    };
+
+    // 初始取得 session
+    client.auth.getSession().then(({ data: { session }, error: sessionError }) => {
+      if (!alive) return;
+      // Supabase 一定先送 INITIAL_SESSION 才輪到這裡，所以只有「套用登入者」可以略過；
+      // 錯誤提示和網址清理每次都要做。
+      if (sessionError && !currentId) {
+        console.error('[SupabaseAuth] Session check failed:', sessionError);
+        setError('無法確認登入狀態，請確認網路後重新整理；若仍無法登入，請再使用 Google 登入。');
+      }
+      if (!authChanged) receive(session?.user ?? null);
+      // 即使 PKCE exchange 默默失敗（無 session、無 error param），URL 仍可能殘留 ?code/state。
+      // helper 內部會檢查 hasOAuthCallbackSignal，沒東西清就 no-op，呼叫無副作用。
+      removeOAuthCallbackParamsFromCurrentUrl();
     });
 
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+      if (!alive) return;
+      authChanged = true;
+      if (event === 'SIGNED_OUT') {
+        oauthReturn = false;
+        // 開頁時舊登入已失效也會送 SIGNED_OUT。這時客人正要重新登入，返回網址要留著，
+        // 只有本頁登入中的人登出才清掉。
+        if (currentId) clearRedirectState();
+        try { localStorage.removeItem('moonmoon_device_id'); } catch { /* Storage disabled */ }
+      }
+      receive(session?.user ?? null);
+    });
+
+    return () => { alive = false; subscription.unsubscribe(); };
   }, []);
 
   const signInWithGoogle = async (returnTo?: string) => {
