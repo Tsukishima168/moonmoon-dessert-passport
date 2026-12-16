@@ -16,8 +16,8 @@ export interface GuideStep {
   text: string;
   link?: GuideLink;
   /** 遊戲版：Kiwimu 先說的話，以及客人點了畫面之後的回應 */
-  say: string;
-  reply: string;
+  say?: string;
+  reply?: string;
 }
 
 export interface Guide {
@@ -26,8 +26,8 @@ export interface Guide {
   intent: string;
   summary: string;
   /** 遊戲版開場與過關的對話 */
-  hello: string;
-  bye: string;
+  hello?: string;
+  bye?: string;
   title: string;
   lead: string;
   steps: GuideStep[];
@@ -44,29 +44,28 @@ export const STORE_GACHA_URL = from('https://gacha.kiwimu.com/store');
 export const LINE_URL = 'https://lin.ee/MndRHE2';
 
 export const GUIDE_INDEX = {
-  title: '今天想在月島做什麼？',
-  description: '第一次來月島甜點？做測驗、預訂甜點、到店扭蛋、查訂單，每件事用幾個步驟說明，不用登入就能看。',
+  title: '月島，一座可以玩的甜點島',
+  description: '甜點是入口。花一分鐘跟 Kiwimu 走一圈，選一個今天的心情，拿到配你的甜點、一句祝福和登島證。不用登入。',
 };
 
 export const GUIDES: Guide[] = [
   {
+    // 互動版是「登島」主線（Journey.tsx），這裡是它的文字版。
     slug: 'start',
-    intent: '第一次認識月島',
-    summary: '月島是什麼，五個網站各做什麼',
-    hello: '嗨，我是 Kiwimu。跟我走一圈，認識月島的五個地方。',
-    bye: '走完一圈了。之後想去哪裡，都找得到路。',
-    title: '第一次認識月島',
-    lead: '月島是台南安南區的甜點店，Kiwimu 是住在月島的白色小鳥。五個網站各做一件事，挑你需要的用就好。',
+    intent: '第一次登島',
+    summary: '一分鐘，拿到你的登島證',
+    title: '第一次來月島',
+    lead: '月島是台南安南區的甜點店，也是一座可以玩的島。甜點是入口，Kiwimu 會陪你認識自己、碰碰運氣，把每次來的紀錄留下來。',
     unordered: true,
     steps: [
-      { title: 'MBTI：認識自己', say: '第一站是 MBTI。點亮起來的地方看看。', reply: '40 個生活情境，看看你最近的習慣。', text: '回答 40 個生活情境，看看你最近習慣怎麼回應。', link: { label: '打開 MBTI', href: from('https://kiwimu.com/') } },
-      { title: '島嶼地圖：找到我們', say: '再來是島嶼地圖。', reply: '店址、營業時間和甜點菜單都在這裡。', text: '看店址、營業時間和甜點菜單，也可以在這裡預訂到店取貨。', link: { label: '打開島嶼地圖', href: from('https://map.kiwimu.com/') } },
-      { title: '甜點預訂：帶一份回家', say: '聞到甜味了嗎？', reply: '選口味和取貨日期，就能帶一份回家。', text: '選口味、尺寸和取貨日期，送出後由店家確認。', link: { label: '看甜點菜單', href: from('https://map.kiwimu.com/menu') } },
-      { title: '遊戲中心：玩扭蛋', say: '前面有台扭蛋機。', reply: '線上有小遊戲，活動開放時，來店也能抽扭蛋。', text: '線上有小遊戲。店內的「月島每日一抽」，活動開放時來店就能玩。', link: { label: '打開遊戲中心', href: from('https://gacha.kiwimu.com/') } },
-      { title: '會員護照：找紀錄', say: '最後一站，你的護照。', reply: '登入後，訂單、報告和集章都在這裡。', text: '用 Google 登入，查看訂單、測驗報告和集章。', link: { label: '打開會員護照', href: '/?tab=hub' } },
+      { title: '認識自己', text: '做 40 題生活情境的測驗，免費看你的類型和第一章。', link: { label: '開始測驗', href: from('https://kiwimu.com/read/quiz') } },
+      { title: '吃點甜的', text: '從菜單挑一款，選好日期，到店帶走。', link: { label: '看甜點菜單', href: from('https://map.kiwimu.com/menu') } },
+      { title: '碰碰運氣', text: '線上每天免費轉一次，收一句祝福。店內活動開放時，當天消費或取貨就能再抽一次扭蛋。', link: { label: '打開遊戲中心', href: from('https://gacha.kiwimu.com/') } },
+      { title: '留下紀錄', text: '登入會員護照，訂單、測驗報告和集章都在一起。', link: { label: '打開會員護照', href: '/?tab=hub' } },
+      { title: '來島上坐坐', text: '店址、營業時間和交通，都在島嶼地圖。', link: { label: '打開島嶼地圖', href: from('https://map.kiwimu.com/') } },
     ],
-    notes: ['看菜單、做測驗和下單都不需要先登入。', '想把紀錄留在同一個帳號，再登入會員護照。'],
-    action: { label: '先看甜點菜單', href: from('https://map.kiwimu.com/menu') },
+    notes: ['看菜單、做測驗和下單都不需要先登入。', '登島證是紀念，只存在你的裝置，不能兌換，也不算集章。'],
+    action: { label: '看甜點菜單', href: from('https://map.kiwimu.com/menu') },
   },
   {
     slug: 'quiz',

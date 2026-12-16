@@ -290,7 +290,7 @@ export default function PassportHomeDashboard({
         </div>
       </details>
 
-      <div className="member-quiet-links"><button type="button" onClick={() => trackSectionClick('return_store', 'journey', () => onGoJourney('store'))}><MapPin size={16} aria-hidden="true" />我已到店，查看集章方式<ArrowRight size={15} aria-hidden="true" /></button><button type="button" onClick={() => trackSectionClick('next_unlock', 'rewards', onGoRewards)}>獎勵說明<ArrowRight size={15} aria-hidden="true" /></button><a href="/guide">新手說明<ArrowRight size={15} aria-hidden="true" /></a></div>
+      <div className="member-quiet-links"><button type="button" onClick={() => trackSectionClick('return_store', 'journey', () => onGoJourney('store'))}><MapPin size={16} aria-hidden="true" />我已到店，查看集章方式<ArrowRight size={15} aria-hidden="true" /></button><button type="button" onClick={() => trackSectionClick('next_unlock', 'rewards', onGoRewards)}>獎勵說明<ArrowRight size={15} aria-hidden="true" /></button><a href="/guide">登島玩一圈<ArrowRight size={15} aria-hidden="true" /></a></div>
       <p className="member-record-note"><ShieldCheck size={14} aria-hidden="true" />線上探索與到店集章分開；實體獎勵兌換尚未開放。</p>
     </div>
   );

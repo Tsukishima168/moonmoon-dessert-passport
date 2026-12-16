@@ -4,13 +4,15 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Play } from 'lucide-react'
 import { trackEvent, trackEventWhenReady } from '../../analytics'
 import { FAQS, GUIDES, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL, findGuide, type Guide, type GuideLink } from '../guide/content'
 import GuidePlay from '../guide/GuidePlay'
+import Journey, { IslandPass, Wishes } from '../guide/Journey'
+import { findMood, readPass } from '../guide/journeyContent'
 import { readDone } from '../guide/progress'
 import '../guide/guide.css'
 
 /** 站內換頁時更新標題與 canonical。直接打開網址時，build 產生的 HTML 已經寫好。 */
 function useGuideMeta(title: string, path: string) {
   useEffect(() => {
-    document.title = `${title}｜月島新手說明`
+    document.title = `${title}｜月島甜點`
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', `https://passport.kiwimu.com${path}`)
   }, [title, path])
 }
@@ -37,37 +39,41 @@ function Contact() {
 }
 
 function GuideIndex() {
-  const done = readDone().filter((slug) => findGuide(slug))
+  const done = readDone()
+  const [pass] = useState(readPass)
+  const mood = findMood(pass?.mood)
+  const howTos = GUIDES.filter((guide) => guide.slug !== 'start')
   useGuideMeta(GUIDE_INDEX.title, '/guide')
   return (
     <>
       <section className="guide-hero">
         <div>
-          <h1><span>今天想在月島</span><span>做什麼？</span></h1>
-          <p>選一關，跟著 Kiwimu 點一點就會了。不用登入，也不用全部玩完。</p>
+          <h1><span>月島，一座</span><span>可以玩的甜點島</span></h1>
+          <p>{mood ? `你上次來的心情是「${mood.label}」。今天呢？` : '甜點是入口。花一分鐘跟 Kiwimu 走一圈，看看今天的你會配到哪一味。'}</p>
           <div className="guide-hero-actions">
-            <Link className="member-button member-button-gold" to="/guide/start">第一次來，從這裡開始<ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link className="member-button member-button-gold" to="/guide/start">{mood ? '再登島一次' : '登島'}<ArrowRight size={18} aria-hidden="true" /></Link>
             <Action className="guide-hero-link" guide="in_store" link={{ label: '我在店裡，要抽扭蛋', href: STORE_GACHA_URL }} />
           </div>
         </div>
-        <img
-          src="/assets/guide/start.webp"
-          alt="Kiwimu 走上森林裡的階梯"
-          width="900"
-          height="900"
-        />
+        {mood && pass
+          ? <div className="guide-hero-pass"><IslandPass mood={mood} date={pass.date} /></div>
+          : <img src="/assets/guide/start.webp" alt="Kiwimu 走上森林裡的階梯" width="900" height="900" />}
       </section>
 
-      <nav className="guide-list" aria-label="新手說明">
-        {done.length > 0 && <p>已完成 {done.length} / {GUIDES.length} 關</p>}
-        {GUIDES.map((guide) => (
-          <Link key={guide.slug} to={`/guide/${guide.slug}`}>
-            <img src={guide.slug === 'member' ? '/assets/guide/face.webp' : `/assets/guide/${guide.slug}.webp`} alt="" width="200" height="200" loading="lazy" />
-            <strong>{guide.intent}</strong>
-            <span>{guide.summary}</span>
-            {done.includes(guide.slug) ? <i data-done><Check size={20} aria-label="已完成" /></i> : <i><Play size={18} aria-hidden="true" /></i>}
-          </Link>
-        ))}
+      <section className="guide-wishes" aria-labelledby="guide-wishes-title">
+        <h2 id="guide-wishes-title">今天，你想要什麼？</h2>
+        <Wishes place="index" />
+      </section>
+
+      <nav className="guide-howto" aria-labelledby="guide-howto-title">
+        <h2 id="guide-howto-title">第一次用，先試玩一遍</h2>
+        <div>
+          {howTos.map((guide) => (
+            <Link key={guide.slug} to={`/guide/${guide.slug}`}>
+              {done.includes(guide.slug) ? <Check size={18} aria-label="試玩過" /> : <Play size={16} aria-hidden="true" />}{guide.intent}
+            </Link>
+          ))}
+        </div>
       </nav>
 
       <section className="guide-faq" aria-labelledby="guide-faq-title">
@@ -136,7 +142,7 @@ function Shell({ children, mainRef }: { children: React.ReactNode; mainRef: Reac
   return (
     <div className="guide ku-passport-route-shell">
       <header className="guide-top">
-        <Link to="/guide">月島新手說明</Link>
+        <Link to="/guide">月島新手指南</Link>
         <a href="/">會員護照</a>
       </header>
       <main ref={mainRef} tabIndex={-1}>{children}</main>
@@ -148,9 +154,14 @@ function GuideDetail({ guide, mainRef }: { guide: Guide; mainRef: React.RefObjec
   const [text, setText] = useState(false)
   useGuideMeta(guide.title, `/guide/${guide.slug}`)
   const show = (value: boolean) => { setText(value); window.scrollTo(0, 0) }
+  const openText = () => { trackEvent('guide_text_view', { guide: guide.slug }); show(true) }
   return text
     ? <Shell mainRef={mainRef}><GuideText slug={guide.slug} onPlay={() => show(false)} /></Shell>
-    : <main ref={mainRef} tabIndex={-1} className="guide-play-main"><GuidePlay guide={guide} onText={() => { trackEvent('guide_text_view', { guide: guide.slug }); show(true) }} /></main>
+    : (
+      <main ref={mainRef} tabIndex={-1} className="guide-play-main">
+        {guide.slug === 'start' ? <Journey onText={openText} /> : <GuidePlay guide={guide} onText={openText} />}
+      </main>
+    )
 }
 
 export default function GuidePage() {

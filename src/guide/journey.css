@@ -1,0 +1,97 @@
+/* 「登島」主線。骨架沿用 play.css，這裡只放收集袋、四個場景和登島證。 */
+.bag { display:flex; flex:1; justify-content:center; gap:clamp(10px, 4vw, 26px); }
+.bag li { display:grid; justify-items:center; gap:2px; font-size:13px; line-height:1.4; color:#c3cdbb; }
+.bag i { display:grid; place-items:center; width:38px; height:38px; border:2px dashed #f8f4e94d; border-radius:50%; overflow:hidden; }
+.bag li[data-now] { color:#fff; } .bag li[data-now] i { border-color:var(--member-gold); }
+.bag li[data-has] i { border:2px solid var(--member-gold); background:#b5482f; color:#fff; animation:play-stamp .4s .15s cubic-bezier(.2,1.5,.4,1) both; }
+.bag img { width:100%; height:100%; object-fit:cover; }
+
+.journey .play-line { min-height:88px; }
+.journey-foot { grid-column:1 / -1; display:grid; align-content:end; gap:10px; min-height:88px; }
+.journey-foot:not(:has(button)) { align-content:center; }
+.journey-foot p { font-size:14px; line-height:1.6; color:var(--member-muted); }
+.journey-foot .play-next { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border-radius:14px; font-size:16px; font-weight:700; }
+
+/* 心情 */
+.moods { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:min(100%, 440px, calc(100cqh - 96px)); }
+.journey .play-scene { container-type:size; }
+/* 文字放在圖下面，不能蓋到 Kiwimu */
+.moods button { display:grid; border-radius:20px; overflow:hidden; background:#fffdf7; color:var(--member-ink); transition:scale .15s; box-shadow:0 8px 20px #0f1d1240; }
+.moods button:active { scale:.95; }
+.moods button:hover { scale:1.02; }
+.moods img { width:100%; height:auto; aspect-ratio:1; }
+.moods span { padding:5px 2px 7px; font-size:15px; font-weight:700; line-height:24px; white-space:nowrap; }
+.reveal { display:grid; width:min(100cqw - 32px, 400px, 100cqh - 84px); border-radius:26px; overflow:hidden; background:#fffdf7; color:var(--member-ink); box-shadow:0 18px 36px #0f1d1259; animation:play-pop .4s both; }
+.reveal img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+.reveal figcaption { min-height:48px; padding:10px 14px; font-size:18px; font-weight:800; line-height:1.5; text-align:center; }
+
+/* 掀蓋子：掀開前看不到甜點 */
+.cloche { position:relative; display:grid; place-items:center; }
+.cloche .reveal { animation:none; opacity:0; scale:.9; transition:opacity .4s .3s, scale .5s .3s; }
+.cloche[data-open] { cursor:default; }
+.cloche[data-open] .reveal { opacity:1; scale:1; }
+.cloche-lid { position:absolute; inset:24% 4% 20%; display:grid; place-items:center; border-radius:50% 50% 4px 4px / 96% 96% 4px 4px; background:radial-gradient(circle at 30% 34%, #fff8dc 0 4%, #e6d894 18%, #cdb960 52%, #a08a3a); transition:transform .9s cubic-bezier(.4,0,.2,1), opacity .45s .35s; }
+.cloche-lid::before { content:''; position:absolute; top:-30px; width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff8dc, #cdb960 60%); }
+.cloche-lid i { position:absolute; left:-7%; right:-7%; bottom:-20px; height:22px; border-radius:6px 6px 60px 60px; background:#fffdf7; box-shadow:0 16px 26px #0f1d1259; }
+.cloche-lid::after { content:'點一下，掀開'; position:relative; top:12%; padding:10px 20px; border-radius:99px; background:#fffdf7; color:var(--member-ink); font-size:17px; font-weight:800; animation:play-glow 1.5s infinite; }
+.cloche[data-open] .cloche-lid { transform:translateY(-80%) rotate(-16deg); opacity:0; }
+
+.slip { position:absolute; left:50%; top:16%; width:max-content; max-width:88%; padding:14px 20px; border-radius:8px; translate:-50% 0; background:#fffdf7; color:var(--member-ink); font-size:18px; font-weight:800; box-shadow:0 10px 24px #0006; animation:play-pop .45s 1.35s both; }
+
+/* 登島證 */
+.pass { position:relative; width:min(100%, 340px); padding:16px; border-radius:22px; background:#fffdf7; color:var(--member-ink); box-shadow:0 18px 36px #0f1d1259; }
+.journey .pass { width:min(100%, 340px, calc((100cqh - 32px) * .84)); }
+.pass-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.pass-head span { font-size:17px; font-weight:800; } .pass-head small { font-size:14px; color:var(--member-muted); }
+.pass-photos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pass-photos img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:14px; }
+.pass dl { margin-top:10px; }
+.pass dl div { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--member-line); font-size:14px; line-height:1.6; }
+.pass dt { flex-shrink:0; color:var(--member-muted); } .pass dd { font-weight:700; text-align:right; }
+.pass > p { min-height:84px; padding:14px 104px 0 0; font-size:17px; font-weight:800; line-height:1.6; }
+.pass-stamp { position:absolute; right:14px; bottom:12px; display:grid; place-items:center; align-content:center; width:88px; height:88px; min-height:0; padding:0; border-radius:50%; font-size:13px; font-weight:700; line-height:1.4; }
+span.pass-stamp { border:4px double #b5482f; color:#a53d25; rotate:-12deg; animation:play-stamp .45s cubic-bezier(.2,1.5,.4,1) both; }
+span.pass-stamp b { font-size:22px; line-height:1.2; }
+button.pass-stamp { border:2px dashed #7c6422; }
+
+/* 很矮的手機：心情排成一排，登島證只留照片、祝福和印章 */
+@container (max-height:330px) {
+  .moods { grid-template-columns:repeat(4, 1fr); gap:8px; width:min(100%, 440px); }
+  .moods button { align-content:start; }
+  .moods span { padding:6px 4px 8px; font-size:14px; line-height:20px; white-space:normal; text-wrap:balance; }
+  .pass dl { display:none; }
+  .journey .pass { width:min(100%, 250px, calc(100cqh - 24px)); }
+}
+
+/* 結尾與「想要什麼」 */
+.journey-end { min-height:calc(100dvh - var(--ku-rail-height)); background:#1f3527; color:#f8f4e9; font-family:var(--font-sans); }
+.journey-end-in { display:grid; gap:26px; width:min(100%, 1000px); margin-inline:auto; padding:32px 16px calc(40px + env(safe-area-inset-bottom)); }
+.journey-end h1 { font-size:34px; font-weight:800; line-height:1.3; outline:none; }
+.journey-end header p { margin-top:8px; font-size:17px; line-height:1.75; color:#d7ddd0; text-wrap:pretty; }
+.journey-end h2 { margin-bottom:8px; font-size:22px; font-weight:800; }
+.journey-card { display:grid; justify-items:center; align-content:start; gap:16px; }
+.journey-share { display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 24px; border-radius:14px; background:var(--member-gold); color:var(--member-ink); font-size:16px; font-weight:700; cursor:pointer; }
+.journey-note:empty { display:none; }
+.journey-note { font-size:15px; }
+.journey-links { display:flex; justify-content:space-between; margin-top:10px; font-size:15px; }
+.journey-links > * { display:inline-flex; align-items:center; min-height:48px; cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
+.journey-end :is(a, button):focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.wishes a { display:grid; grid-template-columns:60px minmax(0,1fr) 20px; align-items:center; gap:0 14px; padding:12px 0; border-bottom:1px solid #8c9a7c59; }
+.wishes img { grid-row:1 / span 2; width:60px; height:60px; border-radius:18px; object-fit:cover; }
+.wishes strong { align-self:end; font-size:18px; line-height:1.5; }
+.wishes span { grid-column:2; align-self:start; font-size:15px; line-height:1.6; opacity:.85; }
+.wishes svg { grid-column:3; grid-row:1 / span 2; }
+
+@media (min-width:761px) {
+  .journey-end-in { grid-template-columns:360px minmax(0,1fr); gap:24px 64px; padding-top:56px; }
+  .journey-end header { grid-column:2; } .journey-card { grid-column:1; grid-row:1 / span 2; }
+  .journey-foot { grid-column:2; min-height:84px; }
+  .journey .play-line { min-height:72px; }
+}
+@media (max-height:700px) {
+  .journey .play-line { min-height:80px; } .journey-foot { min-height:84px; gap:6px; } .journey-foot p { font-size:13px; line-height:1.5; }
+  .bag i { width:32px; height:32px; }
+  .journey .pass { padding:10px 12px; } .journey .pass-head { margin-bottom:6px; } .journey .pass dl { margin-top:4px; } .journey .pass dl div { padding:2px 0; font-size:13px; }
+  .journey .pass > p { min-height:72px; padding-top:8px; font-size:15px; } .journey .pass-stamp { width:72px; height:72px; right:10px; bottom:8px; }
+}
+@media (prefers-reduced-motion:reduce) { .journey-end *, .bag * { animation:none !important; transition:none !important; } }

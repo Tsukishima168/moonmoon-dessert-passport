@@ -1,6 +1,6 @@
 import React from 'react'
 import {
-  BookOpen, CalendarDays, Check, Compass, Copy, DoorOpen, Gamepad2, Link2, MapPin, MessageCircle,
+  BookOpen, CalendarDays, Check, Compass, Copy, DoorOpen, Link2, MapPin, MessageCircle,
   Pause, ReceiptText, ScanLine, Send, Settings, ShoppingBag, Stamp, Ticket,
 } from 'lucide-react'
 
@@ -28,35 +28,6 @@ function Screen({ title, icon, children }: { title: string; icon?: React.ReactNo
     <div className="play-screen">
       <div className="play-screen-bar">{icon}<span>{title}</span><small>示範</small></div>
       <div className="play-screen-body">{children}</div>
-    </div>
-  )
-}
-
-const STOPS = [
-  { name: 'MBTI', Icon: Compass, x: 20, y: 84 },
-  { name: '島嶼地圖', Icon: MapPin, x: 66, y: 70 },
-  { name: '甜點預訂', Icon: ShoppingBag, x: 30, y: 49 },
-  { name: '遊戲中心', Icon: Gamepad2, x: 74, y: 34 },
-  { name: '會員護照', Icon: BookOpen, x: 36, y: 14 },
-]
-
-const trail = (index: number) => function Trail({ done, act }: SceneProps) {
-  // Kiwimu 先站在前一站，點了才走到這一站。
-  const at = STOPS[done ? index : Math.max(0, index - 1)]
-  const waiting = !done && index === 0
-  return (
-    <div className="play-island">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M20 84 C42 92 58 82 66 70 S44 58 30 49 S62 44 74 34 S54 16 36 14" />
-      </svg>
-      {STOPS.map(({ name, Icon, x, y }, i) => {
-        const state = i < index || (i === index && done) ? 'visited' : i === index ? 'now' : 'later'
-        const inner = <><Icon size={22} aria-hidden="true" /><span>{name}</span></>
-        return state === 'now'
-          ? <button key={name} type="button" className="play-stop play-tap" data-state="now" style={{ left: `${x}%`, top: `${y}%` }} onClick={act}>{inner}</button>
-          : <div key={name} className="play-stop" data-state={state} style={{ left: `${x}%`, top: `${y}%` }}>{inner}</div>
-      })}
-      {!waiting && <img className="play-walker" src={`${ASSET}/face.webp`} alt="" width="200" height="200" style={{ left: `${at.x}%`, top: `${at.y}%` }} />}
     </div>
   )
 }
@@ -333,7 +304,6 @@ function PrivacyPair({ done, act }: SceneProps) {
 
 /** 順序要和 content.ts 的 steps 一樣；scripts/test-guide.mjs 會檢查數量。 */
 export const SCENES: Record<string, Array<React.ComponentType<SceneProps>>> = {
-  start: STOPS.map((_, i) => trail(i)),
   quiz: [QuizStart, QuizAnswer, QuizPause, QuizResult, QuizSave],
   order: [OrderPick, OrderDate, OrderSend, OrderReply, OrderPickup],
   gacha: [GachaTalk, GachaScan, GachaCode, GachaTurn, GachaClaim],

@@ -28,7 +28,7 @@ export function guideStaticPages(template: string) {
   ];
 
   return pages.map(({ path, title, description, body }) => {
-    const fullTitle = `${title}｜月島新手說明`;
+    const fullTitle = `${title}｜月島甜點`;
     let html = swap(template, /(<title>)[^<]*(<\/title>)/, fullTitle);
     html = swap(html, /(<link rel="canonical" href=")[^"]*(")/, ORIGIN + path);
     html = swap(html, /(<meta property="og:url" content=")[^"]*(")/, ORIGIN + path);
