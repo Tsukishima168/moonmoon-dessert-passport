@@ -385,3 +385,27 @@ html {
 aside.ku-universe-rail {
   --ku-nav-font: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', system-ui, sans-serif;
 }
+
+.member-timeline li {
+  position: relative;
+  margin-left: 7px;
+  padding: 8px 0 8px 18px;
+  border-left: 1px solid #d7dbc8;
+  color: var(--color-brand-green);
+}
+.member-timeline li::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-brand-gold);
+  box-shadow: 0 0 0 3px white;
+}
+.member-timeline li:first-child::before { background: var(--color-brand-green) }
+@media (prefers-reduced-motion: no-preference) {
+  .member-timeline li { animation: history-enter .25s ease-out backwards }
+}
+@keyframes history-enter { from { opacity: 0; transform: translateX(-6px) } }
