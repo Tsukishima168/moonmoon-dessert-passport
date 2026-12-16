@@ -25,6 +25,7 @@ import {
 } from './passportUtils';
 import BadgeJourney from './components/BadgeJourney';
 import PassportHomeDashboard from './components/PassportHomeDashboard';
+import { ActivityHistory } from './components/ActivityHistory';
 import MemberHub from './components/MemberHub';
 import ProfileCenter from './components/ProfileCenter';
 import CheckinCard from './components/CheckinCard';
@@ -641,6 +642,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                     syncStatus={profileCenterSyncStatus}
                                     onChange={setProfileCenterDraft}
                                 />
+                                {user && <ActivityHistory key={user.id} account={user.id} />}
                                 <MemberHub
                                     onProfileSnapshotChange={handleHubProfileSnapshotChange}
                                 />

@@ -69,9 +69,12 @@ export async function loadCloudFootprints(): Promise<FootprintSiteId[]> {
     return [];
   }
 
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) return [];
   const { data, error } = await supabase
     .from('user_events')
     .select('site, metadata')
+    .eq('user_id', session.user.id)
     .eq('event_type', 'site_visited')
     .order('created_at', { ascending: true });
 
