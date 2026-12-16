@@ -1,0 +1,30 @@
+// 檢查 build 出來的說明頁：每篇都有自己的標題與網址、列在 sitemap、連結只到月島自己的站。
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { GUIDES, FAQS, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL } from '../src/guide/content.ts';
+
+const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+const pages = [{ path: '/guide', title: GUIDE_INDEX.title }, ...GUIDES.map((g) => ({ path: `/guide/${g.slug}`, title: g.title }))];
+
+assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length, 'slug 重複');
+assert.equal([...sitemap.matchAll(/\/guide/g)].length, pages.length, 'sitemap 的說明頁數量不符');
+for (const { path, title } of pages) {
+  assert.ok(sitemap.includes(`<loc>https://passport.kiwimu.com${path}</loc>`), `sitemap 缺 ${path}`);
+  if (!existsSync('dist/index.html')) continue;
+  const html = readFileSync(`dist${path}/index.html`, 'utf8');
+  assert.ok(html.includes(`<title>${title}｜月島新手說明</title>`), `${path} 標題不對`);
+  assert.ok(html.includes(`<link rel="canonical" href="https://passport.kiwimu.com${path}"`), `${path} canonical 不對`);
+  assert.ok(html.includes(`<h1>${title}</h1>`) && !html.includes('<h1>月島甜點會員中心</h1>'), `${path} 缺文字版`);
+}
+
+const hosts = new Set(['kiwimu.com', 'map.kiwimu.com', 'shop.kiwimu.com', 'gacha.kiwimu.com', 'passport.kiwimu.com', 'lin.ee']);
+const links = [LINE_URL, STORE_GACHA_URL, ...GUIDES.flatMap((g) => [g.action, ...(g.more ?? []), ...g.steps.flatMap((s) => s.link ?? [])].map((l) => l.href))];
+for (const href of links) {
+  const url = new URL(href, 'https://passport.kiwimu.com');
+  assert.ok(url.protocol === 'https:' && hosts.has(url.hostname), `不該連到 ${href}`);
+}
+for (const { slug } of FAQS) assert.ok(!slug || GUIDES.some((g) => g.slug === slug), `FAQ 連到不存在的 ${slug}`);
+
+// 活動日期、獎項與機率以扭蛋活動頁為準，說明頁不能另外寫一份。
+assert.doesNotMatch(JSON.stringify(GUIDES), /20(26|27)|\d+(\.\d+)?%|NT\$/, '說明頁不該寫死日期、機率或價格');
+console.log(`Guide: ${pages.length} pages, ${links.length} links passed.`);

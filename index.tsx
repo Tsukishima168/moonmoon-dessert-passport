@@ -5,6 +5,7 @@ import App from './App';
 import PassportPage from './src/pages/PassportPage';
 import JoinPage from './src/pages/JoinPage';
 import RedeemPage from './src/pages/RedeemPage';
+import GuidePage from './src/pages/GuidePage';
 import KiwimuUniverseRail, { readSupabaseLoginStatus } from './components/KiwimuUniverseRail';
 import { trackEvent } from './analytics';
 import { supabase } from './src/lib/supabase';
@@ -32,6 +33,8 @@ root.render(
             <Route path="/passport/:id" element={<PassportPage />} />
             <Route path="/join/:passportId" element={<JoinPage />} />
             <Route path="/redeem" element={<RedeemPage />} />
+            <Route path="/guide" element={<GuidePage />} />
+            <Route path="/guide/:slug" element={<GuidePage />} />
             <Route path="*" element={<App />} />
           </Routes>
         </BrowserRouter>
