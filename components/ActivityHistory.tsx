@@ -13,6 +13,46 @@ const labels: Record<string, string> = {
 };
 const time = (s: string) => new Date(s).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
 
+function PairCode({ code, expires }: { code: string; expires: string }) {
+  const remaining = () => Math.max(0, Math.ceil((Date.parse(expires) - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(remaining);
+  useEffect(() => {
+    const update = () => setSeconds(remaining());
+    const timer = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [expires]);
+  return seconds > 0 ? <div className="bg-brand-bg p-3 text-brand-black">
+    配對碼 <strong className="block text-2xl font-mono tracking-widest">{code}</strong>
+    <div role="timer">剩餘 {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</div>
+    <progress className="w-full h-1 accent-brand-green" aria-label="配對剩餘秒數" max={300} value={seconds} />
+  </div> : null;
+}
+
+function Timeline({ items }: Pick<History, 'items'>) {
+  const [site, setSite] = useState('');
+  const rows = items.filter(item => !site || item.site === site);
+  return <>
+    <label className="flex flex-wrap gap-2 items-center justify-between">
+      最近 50 筆 · 台灣時間
+      <select className="border p-2 bg-white" aria-label="篩選站別" value={site} onChange={e => setSite(e.target.value)}>
+        <option value="">全部站別</option>
+        {Object.entries(sites).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>
+    <p role="status">{rows.length ? '顯示 ' + rows.length + ' 筆' : '尚無紀錄。'}</p>
+    {rows.length > 0 && <ol key={site} tabIndex={0} aria-label="跨站紀錄" className="member-timeline max-h-80 overflow-y-auto">
+      {rows.map((item, i) => <li key={i} style={{ animationDelay: Math.min(i, 5) * 40 + 'ms' }}>
+        <strong>{sites[item.site] ?? '月島'}</strong> · {labels[item.action] ?? '活動紀錄'}
+        <time dateTime={item.at} className="block text-xs">{time(item.at)}</time>
+      </li>)}
+    </ol>}
+  </>;
+}
+
 export function ActivityHistory({ account }: { account: string }) {
   const [data, setData] = useState<History>();
   const [busy, setBusy] = useState(false);
@@ -49,14 +89,10 @@ export function ActivityHistory({ account }: { account: string }) {
     {!busy && data && (!data.enabled ? button('同意整合並查看', 'enable') : <>
       {data.linked ? <p>已連結來店扭蛋。</p> : <>
         <p>如已同意月島行銷與跨站整合，可請店員核對本人資料並連結抽獎和兌換紀錄。配對碼限本人在櫃檯出示。</p>
-        {data.code && data.expires ? <p>配對碼 <strong className="font-mono tracking-widest">{data.code}</strong>，有效至 {time(data.expires)}</p>
+        {data.code && data.expires ? <PairCode code={data.code} expires={data.expires} />
           : button('產生 5 分鐘配對碼', 'pair')}
       </>}
-      <h3>最近 50 筆 · 台灣時間</h3>
-      <ol className="max-h-80 overflow-y-auto">{data.items.map((item, i) =>
-        <li key={i} className="border-b py-2">{sites[item.site]} · {labels[item.action]}
-          <time className="block text-xs">{time(item.at)}</time></li>)}</ol>
-      {!data.items.length && <p>尚無紀錄。</p>}
+      <Timeline items={data.items} />
       {button('關閉整合並解除來店連結', 'disable')}
     </>)}
     <p role="status">{busy ? '處理中…' : message}</p>
