@@ -1,8 +1,10 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Play } from 'lucide-react'
 import { trackEvent, trackEventWhenReady } from '../../analytics'
-import { FAQS, GUIDES, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL, findGuide, type GuideLink } from '../guide/content'
+import { FAQS, GUIDES, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL, findGuide, type Guide, type GuideLink } from '../guide/content'
+import GuidePlay from '../guide/GuidePlay'
+import { readDone } from '../guide/progress'
 import '../guide/guide.css'
 
 /** 站內換頁時更新標題與 canonical。直接打開網址時，build 產生的 HTML 已經寫好。 */
@@ -35,32 +37,35 @@ function Contact() {
 }
 
 function GuideIndex() {
+  const done = readDone().filter((slug) => findGuide(slug))
   useGuideMeta(GUIDE_INDEX.title, '/guide')
   return (
     <>
       <section className="guide-hero">
         <div>
           <h1><span>今天想在月島</span><span>做什麼？</span></h1>
-          <p>選一件事，照著步驟做就好。不用登入，也不用全部看完。</p>
+          <p>選一關，跟著 Kiwimu 點一點就會了。不用登入，也不用全部玩完。</p>
           <div className="guide-hero-actions">
             <Link className="member-button member-button-gold" to="/guide/start">第一次來，從這裡開始<ArrowRight size={18} aria-hidden="true" /></Link>
             <Action className="guide-hero-link" guide="in_store" link={{ label: '我在店裡，要抽扭蛋', href: STORE_GACHA_URL }} />
           </div>
         </div>
         <img
-          src="https://res.cloudinary.com/dvizdsv4m/image/upload/f_auto,q_auto,w_900/v1769227677/green-kiwiwmu_xsuu4k.png"
-          alt="Kiwimu 戴著探險帽、背著背包走進森林"
+          src="/assets/guide/start.webp"
+          alt="Kiwimu 走上森林裡的階梯"
           width="900"
           height="900"
         />
       </section>
 
       <nav className="guide-list" aria-label="新手說明">
+        {done.length > 0 && <p>已完成 {done.length} / {GUIDES.length} 關</p>}
         {GUIDES.map((guide) => (
           <Link key={guide.slug} to={`/guide/${guide.slug}`}>
+            <img src={guide.slug === 'member' ? '/assets/guide/face.webp' : `/assets/guide/${guide.slug}.webp`} alt="" width="200" height="200" loading="lazy" />
             <strong>{guide.intent}</strong>
             <span>{guide.summary}</span>
-            <ArrowRight size={20} aria-hidden="true" />
+            {done.includes(guide.slug) ? <i data-done><Check size={20} aria-label="已完成" /></i> : <i><Play size={18} aria-hidden="true" /></i>}
           </Link>
         ))}
       </nav>
@@ -87,14 +92,16 @@ function GuideIndex() {
   )
 }
 
-function GuideDetail({ slug }: { slug: string }) {
+function GuideText({ slug, onPlay }: { slug: string; onPlay: () => void }) {
   const guide = findGuide(slug)!
   const others = GUIDES.filter((item) => item.slug !== slug)
   const Steps = guide.unordered ? 'ul' : 'ol'
-  useGuideMeta(guide.title, `/guide/${slug}`)
   return (
     <>
-      <Link className="guide-back" to="/guide"><ArrowLeft size={18} aria-hidden="true" />全部說明</Link>
+      <div className="guide-tools">
+        <Link className="guide-back" to="/guide"><ArrowLeft size={18} aria-hidden="true" />全部說明</Link>
+        <button type="button" className="guide-back" onClick={onPlay}><Play size={16} aria-hidden="true" />互動版</button>
+      </div>
       <article className="guide-article">
         <header>
           <h1>{guide.title}</h1>
@@ -125,30 +132,44 @@ function GuideDetail({ slug }: { slug: string }) {
   )
 }
 
-export default function GuidePage() {
-  const { slug } = useParams<{ slug: string }>()
-  const { pathname } = useLocation()
-  const main = useRef<HTMLElement>(null)
-  const first = useRef(true)
-  const known = Boolean(findGuide(slug))
-
-  useEffect(() => {
-    trackEventWhenReady('guide_view', { guide: known ? slug : 'index' })
-    // 站內換頁才移動焦點與捲動，第一次打開不搶焦點。
-    if (first.current) { first.current = false; return }
-    window.scrollTo(0, 0)
-    main.current?.focus({ preventScroll: true })
-  }, [pathname, known, slug])
-
+function Shell({ children, mainRef }: { children: React.ReactNode; mainRef: React.RefObject<HTMLElement | null> }) {
   return (
     <div className="guide ku-passport-route-shell">
       <header className="guide-top">
         <Link to="/guide">月島新手說明</Link>
         <a href="/">會員護照</a>
       </header>
-      <main ref={main} tabIndex={-1}>
-        {known ? <GuideDetail key={slug} slug={slug!} /> : <GuideIndex />}
-      </main>
+      <main ref={mainRef} tabIndex={-1}>{children}</main>
     </div>
   )
+}
+
+function GuideDetail({ guide, mainRef }: { guide: Guide; mainRef: React.RefObject<HTMLElement | null> }) {
+  const [text, setText] = useState(false)
+  useGuideMeta(guide.title, `/guide/${guide.slug}`)
+  const show = (value: boolean) => { setText(value); window.scrollTo(0, 0) }
+  return text
+    ? <Shell mainRef={mainRef}><GuideText slug={guide.slug} onPlay={() => show(false)} /></Shell>
+    : <main ref={mainRef} tabIndex={-1} className="guide-play-main"><GuidePlay guide={guide} onText={() => { trackEvent('guide_text_view', { guide: guide.slug }); show(true) }} /></main>
+}
+
+export default function GuidePage() {
+  const { slug } = useParams<{ slug: string }>()
+  const { pathname } = useLocation()
+  const main = useRef<HTMLElement>(null)
+  const first = useRef(true)
+  const guide = findGuide(slug)
+  const name = guide?.slug ?? 'index'
+
+  useEffect(() => {
+    trackEventWhenReady('guide_view', { guide: name })
+    // 站內換頁才移動焦點與捲動，第一次打開不搶焦點。
+    if (first.current) { first.current = false; return }
+    window.scrollTo(0, 0)
+    main.current?.focus({ preventScroll: true })
+  }, [pathname, name])
+
+  return guide
+    ? <GuideDetail key={guide.slug} guide={guide} mainRef={main} />
+    : <Shell mainRef={main}><GuideIndex /></Shell>
 }

@@ -25,6 +25,16 @@ for (const href of links) {
 }
 for (const { slug } of FAQS) assert.ok(!slug || GUIDES.some((g) => g.slug === slug), `FAQ 連到不存在的 ${slug}`);
 
+// 每一步都要有一個互動畫面，而且對話不能太長（手機對話框最多三行）。
+const scenes = readFileSync('src/guide/scenes.tsx', 'utf8').split('export const SCENES')[1];
+const stops = [...readFileSync('src/guide/scenes.tsx', 'utf8').matchAll(/\{ name: '[^']+', Icon:/g)].length;
+for (const { slug, steps, hello, bye } of GUIDES) {
+  const list = scenes.match(new RegExp(`\\b${slug}: \\[([^\\]]+)\\]`))?.[1];
+  const count = list ? list.replace(/\([^)]*\)/g, '').split(',').filter((item) => item.trim()).length : stops;
+  assert.equal(count, steps.length, `${slug} 的步驟和互動畫面數量不同`);
+  for (const line of [hello, bye, ...steps.flatMap((s) => [s.say, s.reply])]) assert.ok(line && line.length <= 34, `對話太長：${line}`);
+}
+
 // 活動日期、獎項與機率以扭蛋活動頁為準，說明頁不能另外寫一份。
 assert.doesNotMatch(JSON.stringify(GUIDES), /20(26|27)|\d+(\.\d+)?%|NT\$/, '說明頁不該寫死日期、機率或價格');
 console.log(`Guide: ${pages.length} pages, ${links.length} links passed.`);

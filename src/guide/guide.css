@@ -1,6 +1,6 @@
 /* 新手說明。沿用會員首頁的色票（index.css 的 --member-*）與按鈕、展開列樣式。 */
 .guide { width:min(100%,1168px); margin-inline:auto; padding:0 32px calc(48px + env(safe-area-inset-bottom)); color:var(--member-ink); font-family:var(--font-sans); }
-.guide main:focus { outline:none; }
+.guide main:focus, .guide-play-main:focus { outline:none; }
 .guide h1, .guide h2 { text-wrap:balance; }
 .guide a:focus-visible, .guide summary:focus-visible { outline:2px solid #304f2f; outline-offset:3px; border-radius:8px; }
 .guide-hero a:focus-visible { outline-color:var(--member-gold); }
@@ -21,11 +21,14 @@
 .guide-hero img { display:block; width:100%; height:auto; }
 
 .guide-list { margin:20px 0 56px; }
-.guide-list a { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 20px; align-items:center; gap:24px; min-height:76px; padding:18px 8px; border-bottom:1px solid var(--member-line); transition:background-color .16s; }
+.guide-list > p { padding:8px; font-size:15px; font-weight:600; color:var(--member-muted); }
+.guide-list img { width:72px; height:72px; border-radius:18px; object-fit:cover; }
+.guide-list i { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#1f3527; color:#f8f4e9; }
+.guide-list i[data-done] { background:var(--member-gold); color:var(--member-ink); }
+.guide-list a { display:grid; grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 44px; align-items:center; gap:24px; min-height:76px; padding:18px 8px; border-bottom:1px solid var(--member-line); transition:background-color .16s; }
 .guide-list a:hover { background:#ebe6d8; }
 .guide-list strong { font-size:20px; font-weight:700; line-height:1.5; }
 .guide-list span { font-size:15px; line-height:1.7; color:var(--member-muted); }
-.guide-list svg { color:#304f2f; }
 
 .guide-faq { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:32px; }
 .guide-faq h2, .guide-others h2, .guide-contact h2 { font-size:24px; font-weight:700; line-height:1.5; }
@@ -38,6 +41,8 @@
 .guide-contact .member-button { flex-shrink:0; }
 
 .guide-back { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:14px; color:var(--member-muted); }
+.guide-tools { display:flex; justify-content:space-between; }
+.guide-tools button { cursor:pointer; }
 .guide-back:hover { text-decoration:underline; text-underline-offset:5px; }
 .guide-article { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:24px 64px; margin-top:12px; }
 .guide-article > header { grid-row:1 / span 2; align-self:start; position:sticky; top:calc(var(--ku-rail-height) + 32px); }
@@ -76,10 +81,11 @@
   .guide-hero .member-button, .guide-primary { width:100%; }
   .guide-hero img { aspect-ratio:1; max-width:360px; margin-inline:auto; }
   .guide-list { margin:12px 0 44px; }
-  .guide-list a { grid-template-columns:minmax(0,1fr) 20px; gap:2px 16px; padding:14px 4px; }
-  .guide-list strong { font-size:18px; }
-  .guide-list span { grid-row:2; font-size:14px; }
-  .guide-list svg { grid-column:2; grid-row:1 / span 2; }
+  .guide-list a { grid-template-columns:64px minmax(0,1fr) 44px; gap:0 14px; padding:12px 2px; }
+  .guide-list img { grid-row:1 / span 2; width:64px; height:64px; }
+  .guide-list strong { align-self:end; font-size:18px; }
+  .guide-list span { grid-column:2; grid-row:2; align-self:start; font-size:14px; }
+  .guide-list i { grid-column:3; grid-row:1 / span 2; }
   .guide-faq { grid-template-columns:minmax(0,1fr); gap:16px; }
   .guide-contact { flex-direction:column; align-items:stretch; gap:18px; margin-top:44px; }
   .guide-article { grid-template-columns:minmax(0,1fr); gap:32px; margin-top:4px; }

@@ -93,8 +93,8 @@ export default defineConfig(({ mode }) => {
           //   - 自動覆蓋 encoded variants（?%63ode= 規避列舉式 regex）
           //   - 自動覆蓋未來新增的敏感 query（token / session / 其他 callback param）
           //   - 唯一代價：?utm_source 之類 tracking 也走 network，但這類用戶本來就該拿最新版
-          // 說明頁的 HTML 走 NetworkFirst，不預先存進每個人的手機。
-          globIgnores: ['guide/**'],
+          // 說明頁的 HTML 和圖片看到才下載，不預先存進每個人的手機。
+          globIgnores: ['guide/**', 'assets/guide/**'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\?/],
           globPatterns: ['**/*.{css,js,html,svg,png,jpg,jpeg,webp,ico,txt,woff,woff2}'],
