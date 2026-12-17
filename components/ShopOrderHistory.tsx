@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Loader2, Package2, ReceiptText, RefreshCw } from 'lucide-react';
 import { LINKS } from '../constants';
 import { getUserShopOrders, type ShopOrderRecord } from '../src/api/orders';
-import { getOrderSourceLabel, getOrderStatusLabel, getOrderStatusStyle, isPendingPickupStatus } from '../src/lib/orderLabels';
+import { formatPickupTime, getOrderSourceLabel, getOrderStatusLabel, getOrderStatusStyle, isPendingPickupStatus } from '../src/lib/orderLabels';
 
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cash: '現金',
@@ -211,7 +211,7 @@ const ShopOrderHistory: React.FC<ShopOrderHistoryProps> = ({ userId, onLogin }) 
                     </div>
                     <div className="rounded-xl bg-brand-gray/10 px-3 py-2">
                       <p className="font-bold uppercase tracking-wider text-gray-600">取貨時間</p>
-                      <p className="mt-1 font-semibold text-brand-black/80">{formatDateTime(order.pickup_time)}</p>
+                      <p className="mt-1 font-semibold text-brand-black/80">{formatPickupTime(order)}</p>
                     </div>
                     <div className="rounded-xl bg-brand-gray/10 px-3 py-2">
                       <p className="font-bold uppercase tracking-wider text-gray-600">付款方式</p>
