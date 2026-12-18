@@ -129,7 +129,7 @@ CREATE OR REPLACE FUNCTION redeem_pudding_staff(
 )
 RETURNS JSON AS $$
 DECLARE
-  v_password TEXT := 'MOONMOON2025';  -- TODO: 移到 Supabase Vault
+  v_password TEXT := '<REDACTED>';  -- 2026-12-18 已移除明文；後續 migration 改讀 _app_config  -- TODO: 移到 Supabase Vault
   v_passport RECORD;
 BEGIN
   -- 1. 驗證密碼

@@ -291,7 +291,23 @@
             const refHost = document.referrer ? new URL(document.referrer).hostname : '';
             ignoreReferrer = /(^|\.)(web-pay\.line\.me|sandbox-web-pay\.line\.me|access\.line\.me|accounts\.google\.com|accounts\.google\.com\.tw)$/.test(refHost);
           } catch (e) { /* 讀不到 referrer 就照常 */ }
-          gtag('config', gaId, { send_page_view: true, page_location: pageLocation.toString(), ...(ignoreReferrer ? { ignore_referrer: true } : {}) });
+          // entry_from：這次著陸的站內入口（跟 kiwimu／map／gacha／shop 同一規則）。網址的 from= 優先，
+          // 否則讀五站共用 cookie kw_attr 裡 30 分鐘內的 from。只收小寫英數與底線、最多 64 字。
+          let entryFrom = '';
+          try {
+            const fromPattern = /^[a-z0-9_]+$/;
+            const urlFrom = (initialParams.get('from') || '').trim().slice(0, 64);
+            if (urlFrom) {
+              if (fromPattern.test(urlFrom)) entryFrom = urlFrom;
+            } else {
+              const attrMatch = /(?:^|; )kw_attr=([^;]*)/.exec(document.cookie);
+              const attr = attrMatch ? JSON.parse(decodeURIComponent(attrMatch[1])) : {};
+              const age = Date.now() - attr.from_ts;
+              const cookieFrom = typeof attr.from === 'string' ? attr.from.trim().slice(0, 64) : '';
+              if (Number.isFinite(age) && age >= 0 && age < 30 * 60 * 1000 && fromPattern.test(cookieFrom)) entryFrom = cookieFrom;
+            }
+          } catch (e) { /* 讀不到就不帶 */ }
+          gtag('config', gaId, { send_page_view: true, page_location: pageLocation.toString(), ...(ignoreReferrer ? { ignore_referrer: true } : {}), ...(entryFrom ? { entry_from: entryFrom } : {}) });
           pendingErrors.splice(0).forEach((params) => gtag('event', 'client_error', params));
         }, 500);
       }
