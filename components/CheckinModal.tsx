@@ -14,7 +14,6 @@ import { getPassportState, canCheckinToday, performDailyCheckin } from '../passp
 import { adjustPointsByIdentity } from '../src/api/points';
 import { useLiff } from '../src/contexts/LiffContext';
 import { useSupabaseAuth } from '../src/contexts/SupabaseAuthContext';
-import { trackEvent } from '../analytics';
 
 interface CheckinModalProps {
     onClose: () => void;
@@ -167,7 +166,7 @@ const CheckinModal: React.FC<CheckinModalProps> = ({ onClose, onCheckinComplete 
             setShowConfetti(true);
             onCheckinComplete?.(result.newBalance);
 
-            trackEvent('passport_checkin', { location: 'daily_online' });
+            // passport_checkin 由 performDailyCheckin 統一送出，這裡不再重複送
 
             // Hide confetti after animation
             setTimeout(() => setShowConfetti(false), 2500);

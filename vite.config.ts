@@ -1,8 +1,10 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import tailwindcss from '@tailwindcss/vite';
+import { guideStaticPages } from './src/guide/staticPages';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
@@ -54,6 +56,19 @@ export default defineConfig(({ mode }) => {
           });
         },
       },
+      {
+        name: 'guide-static-pages',
+        apply: 'build',
+        // 每篇說明各有一份 HTML：貼到 LINE／IG 時，預覽才會顯示那一篇的標題，而不是會員中心。
+        writeBundle({ dir }) {
+          const outDir = dir ?? 'dist';
+          const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+          guideStaticPages(template).forEach(({ file, html }) => {
+            fs.mkdirSync(path.dirname(path.join(outDir, file)), { recursive: true });
+            fs.writeFileSync(path.join(outDir, file), html);
+          });
+        },
+      },
       ...(!disablePwa ? [VitePWA({
         injectRegister: false,
         registerType: 'prompt',
@@ -78,6 +93,8 @@ export default defineConfig(({ mode }) => {
           //   - 自動覆蓋 encoded variants（?%63ode= 規避列舉式 regex）
           //   - 自動覆蓋未來新增的敏感 query（token / session / 其他 callback param）
           //   - 唯一代價：?utm_source 之類 tracking 也走 network，但這類用戶本來就該拿最新版
+          // 說明頁的 HTML 和圖片看到才下載，不預先存進每個人的手機。
+          globIgnores: ['guide/**', 'assets/guide/**'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\?/],
           globPatterns: ['**/*.{css,js,html,svg,png,jpg,jpeg,webp,ico,txt,woff,woff2}'],

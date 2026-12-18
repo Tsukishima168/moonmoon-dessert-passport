@@ -220,6 +220,34 @@
         const gaId = import.meta.env.VITE_GA4_ID || 'G-DM6F27KL8B';
         window.__GA4_ID__ = gaId;
 
+        // 客人手機上的錯誤：送 client_error 到 GA4（每頁最多 5 筆、同一錯誤只送一次，不含個資）。
+        // 監聽立刻裝上；gtag 要 500ms 後才就緒，之前發生的錯誤先排隊。
+        const sentErrors = new Set();
+        const pendingErrors = [];
+        const sendClientError = (kind, message, source) => {
+          const text = String(message || 'unknown').slice(0, 100);
+          const where = String(source || '').replace(/^https?:\/\/[^/]+/, '').replace(/[?#].*$/, '').slice(0, 100);
+          if (/^(chrome|moz|safari)-extension:/.test(String(source || ''))) return;
+          const key = `${kind}|${text}|${where}`;
+          if (sentErrors.has(key) || sentErrors.size >= 5) return;
+          sentErrors.add(key);
+          const params = { error_kind: kind, error_message: text, error_source: where, page_path: window.location.pathname };
+          if (typeof window.gtag === 'function') window.gtag('event', 'client_error', params);
+          else pendingErrors.push(params);
+        };
+        window.addEventListener('error', (event) => {
+          const target = event.target;
+          if (target && target !== window && target.tagName) {
+            sendClientError('resource', `${target.tagName.toLowerCase()} 載入失敗`, target.currentSrc || target.src || target.href);
+            return;
+          }
+          sendClientError('js', event.message, `${event.filename || ''}:${event.lineno || 0}`);
+        }, true);
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason;
+          sendClientError('promise', (reason && (reason.message || reason)) || 'unhandled rejection', '');
+        });
+
         setTimeout(() => {
           const s = document.createElement('script');
           s.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
@@ -232,7 +260,18 @@
           }
           window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', gaId, { send_page_view: true });
+
+          // 來源標記：上方的 inline script 會把 utm_* 從網址拿掉，GA4 預設讀「現在的網址」，
+          // LINE／IG 來的客人就被算成直接進站。這裡只把原始網址的 utm_* 放回 page_location
+          // （兌換碼、email、積分參數不放回）。
+          const initialParams = new URLSearchParams(window.__PASSPORT_INITIAL_SEARCH__ || '');
+          const pageLocation = new URL(window.location.href);
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((key) => {
+            const value = initialParams.get(key);
+            if (value && !pageLocation.searchParams.has(key)) pageLocation.searchParams.set(key, value);
+          });
+          gtag('config', gaId, { send_page_view: true, page_location: pageLocation.toString() });
+          pendingErrors.splice(0).forEach((params) => gtag('event', 'client_error', params));
         }, 500);
       }
     </script>

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && npm test",
-    "test": "node scripts/regression-passport-oauth.mjs && node scripts/test-auth-return.mjs && node scripts/test-member-journey.mjs && node scripts/test-member-hydration.mjs && node scripts/test-universe-rail.mjs && node scripts/test-liff-callback-race.mjs && node scripts/test-pickup-time-label.mjs",
+    "test": "node scripts/regression-passport-oauth.mjs && node scripts/test-auth-return.mjs && node scripts/test-member-journey.mjs && node scripts/test-member-hydration.mjs && node scripts/test-universe-rail.mjs && node scripts/test-liff-callback-race.mjs && node scripts/test-pickup-time-label.mjs && node scripts/test-guide.mjs && node scripts/test-tracking-dedupe.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
