@@ -71,3 +71,18 @@ export function getOrderSourceLabel(
     ORDER_SOURCE_FALLBACK_LABEL
   );
 }
+
+/**
+ * 取貨時間。orders.pickup_time 是台灣時間的文字：「2026-12-25」「2026-12-25 16:00」「2026-12-25 16:00-17:00」。
+ * 不能用 new Date() 解析：時段後半的「-17:00」會被當成時區，連日期都會跑掉。
+ * 地圖單獨的 13:00 是客人沒選時間時的系統預填，不是約定時間。
+ */
+export function formatPickupTime(order: Pick<ShopOrderRecord, 'pickup_time' | 'checkout_site'>): string {
+  const value = order.pickup_time ?? '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?:-(\d{2}:\d{2}))?)?/.exec(value);
+  if (!match) return value || '請向門市確認';
+  const [, year, month, day, start, end] = match;
+  const date = `${year}/${Number(month)}/${Number(day)}`;
+  if (!start || (order.checkout_site === 'map' && start === '13:00' && !end)) return `${date}（時間以門市約定為準）`;
+  return `${date} ${start}${end ? `–${end}` : ''}`;
+}
