@@ -105,6 +105,25 @@
             ]
         }
     ],
+    "redirects": [
+        {
+            "source": "/",
+            "has": [
+                {
+                    "type": "query",
+                    "key": "unlock",
+                    "value": "secret_spot"
+                },
+                {
+                    "type": "query",
+                    "key": "utm_medium",
+                    "value": "offline"
+                }
+            ],
+            "destination": "https://passport.kiwimu.com/?unlock=secret_spot&utm_source=store&utm_medium=qr&utm_campaign=always_on&utm_content=door_passport",
+            "permanent": false
+        }
+    ],
     "rewrites": [
         {
             "source": "/((?!assets/).*)",
