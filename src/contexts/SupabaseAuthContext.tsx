@@ -32,6 +32,7 @@ import {
   saveSsoBrokerMode,
 } from '../lib/ssoBroker';
 import { trackAuthConversion } from '../../analytics';
+import { decideAuthConversion } from '../lib/authConversionGuard';
 import { registerPendingDelivery, runAfterPendingDelivery } from '../lib/deliveryGate';
 
 // ── Context ───────────────────────────────────────────────────────────────────
@@ -175,11 +176,12 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
         const lastSignInAt = currentUser.last_sign_in_at
           ? Date.parse(currentUser.last_sign_in_at)
           : createdAt;
-        const isNewUser =
-          Number.isFinite(createdAt) &&
-          Number.isFinite(lastSignInAt) &&
-          Math.abs(lastSignInAt - createdAt) < 10_000;
-        trackAuthConversion(isNewUser, getPendingRedirectTo() ?? undefined);
+        // 同一帳號 sign_up 只記一次、login 30 分鐘內只記一次（見 authConversionGuard.ts）
+        const conversion = decideAuthConversion({ userId: id, createdAt, lastSignInAt });
+        if (conversion) {
+          const isNewUser = conversion === 'sign_up';
+          trackAuthConversion(isNewUser, getPendingRedirectTo() ?? undefined);
+        }
       }
 
       handleSignedInUser(currentUser);
