@@ -156,8 +156,14 @@ export const trackEvent = (
   eventName: string,
   eventParams?: Record<string, any>
 ) => {
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', eventName, withSiteId(eventParams));
+  if (typeof window === 'undefined') return;
+  const send = () => window.gtag!('event', eventName, withSiteId(eventParams));
+  if (window.gtag) {
+    send();
+  } else if (isGaExpected()) {
+    // index.html 延遲 500ms 才建立 gtag：App 一掛載就送的事件（utm_landing、entrance、
+    // 掃門口 QR 的 stamp_unlocked）以前在這裡直接被丟掉。改成等 gtag 就緒再送，最多等 8 秒。
+    whenGtagReady(send, () => {}, 8000);
   } else {
     console.warn('GA4 tracking not initialized');
   }

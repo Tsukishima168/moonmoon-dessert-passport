@@ -26,10 +26,12 @@ ALTER TABLE _app_config ENABLE ROW LEVEL SECURITY;
 COMMENT ON TABLE _app_config IS
   'App-level config store. Inaccessible from PostgREST. Read only by SECURITY DEFINER functions.';
 
+-- 2026-12-18：原本這裡寫著明文密碼（公開 repo 外洩），已改成佔位字；正式庫密碼已另行更換。
+-- 不要重跑這個 migration 的 INSERT（會把密碼蓋成佔位字）。
 -- ── 2. 寫入新密碼 ──────────────────────────────────────────────────────────
 
 INSERT INTO _app_config (key, value)
-VALUES ('staff_password', 'WcthaMQjd6f0uOzjVW58BwVlanb8')
+VALUES ('staff_password', '<REDACTED — 正式值只在資料庫，勿寫進 git>')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
 -- ── 3. 更新 redeem_pudding_staff：從 _app_config 讀取密碼 ───────────────────
