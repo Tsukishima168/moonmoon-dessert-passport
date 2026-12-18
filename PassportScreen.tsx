@@ -390,7 +390,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
                     // GA4: passport_checkin 實體門市打卡
                     if (typeof window !== 'undefined' && window.gtag) {
-                        window.gtag('event', 'passport_checkin', { location: stamp.name });
+                        window.gtag('event', 'passport_checkin', { site_id: 'passport', checkin_type: 'store_gps', location: stamp.name });
                     }
                 } else {
                     const message = `你距離月島約 ${Math.round(dist)} 公尺，需進入 ${stamp.location!.radius} 公尺內才能解鎖。${precisionHint}`;
