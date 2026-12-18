@@ -95,3 +95,112 @@ button.pass-stamp { border:2px dashed #7c6422; }
   .journey .pass > p { min-height:72px; padding-top:8px; font-size:15px; } .journey .pass-stamp { width:72px; height:72px; right:10px; bottom:8px; }
 }
 @media (prefers-reduced-motion:reduce) { .journey-end *, .bag * { animation:none !important; transition:none !important; } }
+
+/* 登島舞台。版面相對導覽列以下的可視區計算。 */
+.island-stage {
+  --ink:#1f2f1f; --pine:#304f2f; --milk:#f5f0e8; --gold:#d7c678;
+  --face:var(--ink); --field:var(--milk); --action:var(--ink); --on-action:var(--milk);
+  height:calc(100dvh - var(--ku-rail-height));
+  font-family:var(--font-sans);
+  background:var(--field);
+  color:var(--face);
+  position:relative; isolation:isolate; overflow:hidden; container-type:size;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.island-stage[data-night] { --face:var(--milk); --field:var(--ink); --action:var(--gold); --on-action:var(--ink); }
+.island-stage button { cursor:pointer }
+.island-stage :is(button,a):focus-visible { outline:3px solid var(--face); outline-offset:2px; }
+.island-top { display:grid; grid-template-columns:60px 1fr 60px; padding:10px 10px 0; align-items:center; position:relative; }
+.island-top :is(a,button) { display:grid; place-items:center; min-width:44px; min-height:44px; font-size:14px; font-weight:600 }
+.island-top a { justify-self:start }
+.island-top ol { display:flex; align-items:center; justify-content:center }
+.island-top li { position:relative; display:grid; place-items:center; width:29px; height:29px; border-radius:50%; border:1px dashed currentColor; opacity:.72 }
+.island-top li + li { margin-left:17px }
+.island-top li + li::before { content:''; position:absolute; right:calc(100% + 4px); width:11px; height:1px; background:var(--face); opacity:.65 }
+.island-top li[data-collected], .island-top li[aria-current] { background:var(--face); color:var(--field); border:1px solid var(--face); opacity:1 }
+.island-top li[aria-current] { outline:1px solid var(--face); outline-offset:2px }
+.island-title { position:absolute; top:12cqh; width:100%; text-align:center }
+.island-title h1 { font-size:clamp(23px,7.35cqw,34px); font-weight:750; letter-spacing:.065em; line-height:1.45; text-wrap:balance }
+.island-title p { margin-top:9px; font-size:16px; line-height:1.55; letter-spacing:.055em; font-weight:400 }
+.island-foot { position:absolute; bottom:calc(19px + env(safe-area-inset-bottom)); width:min(100% - 48px,400px); left:50%; translate:-50% 0; text-align:center }
+.island-foot p { font-size:14px; line-height:1.5; margin-bottom:12px; font-weight:400; text-wrap:balance }
+.island-foot .play-next { transition:none; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; height:54px; border-radius:100px; background:var(--action); color:var(--on-action); font-size:18px; font-weight:700; letter-spacing:.09em }
+.island-foot .play-next:active { scale:.985 }
+.island-land, .island-photo { position:absolute; z-index:-2; max-width:none; width:100%; left:0; top:0; object-fit:cover }
+.island-land { /* 最低的腳底在圖高 83%，在按鈕上方預留空間。 */
+  --art:min(calc(100cqh - 144px - env(safe-area-inset-bottom)),calc((100cqh - 232px - env(safe-area-inset-bottom)) / .83));
+  height:var(--art); width:min(100%,var(--art)); left:50%; translate:-50% 0; object-position:50% center;
+  mask-image:linear-gradient(var(--ink) 86%,transparent);
+}
+@container (aspect-ratio > 4/5) {
+  .island-land { mask-image:linear-gradient(to right,transparent,var(--ink) 21% 79%,transparent),linear-gradient(var(--ink) 86%,transparent); mask-composite:intersect }
+}
+@container (aspect-ratio > 6/5) {
+  .island-stage[data-view=land] .island-land { --art:min(60cqw,100cqh); left:70%; top:50%; translate:-50% -50% }
+  .island-stage[data-view=land] :is(.island-options,.island-foot,.island-title) { width:min(40cqw,410px); left:22%; translate:-50% 0 }
+  .island-stage[data-view=land] .island-title { top:24cqh }
+  .island-stage[data-view=land] .island-options { bottom:165px }
+ }
+.island-stage[data-view=land]::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(to bottom, color-mix(in srgb,var(--field) 78%,transparent), color-mix(in srgb,var(--field) 50%,transparent) 19%,transparent 37%),linear-gradient(to top,var(--field) 145px,transparent 245px) }
+.island-options { position:absolute; left:50%; translate:-50% 0; width:min(100% - 16px,410px); bottom:calc(128px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,1fr) }
+.island-options button { display:grid; justify-items:center; gap:7px; font-size:clamp(13px,3.75cqw,16px); white-space:nowrap; font-weight:600; padding:4px 0; }
+.island-options i { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; border:1px solid color-mix(in srgb,var(--face) 50%,transparent); background:color-mix(in srgb,var(--field) 80%,transparent); }
+.island-options button[aria-pressed=true] { font-weight:800 }
+.island-options button[aria-pressed=true] i { background:var(--action); color:var(--on-action); outline:1px solid var(--action); outline-offset:3px; border-color:transparent }
+.island-stage[data-night] .island-foot p { color:#d8d7c4 }
+.island-stage[data-view=photo] { background:var(--ink) }
+.island-photo { height:100%; object-position:48% 50% }
+.island-stage[data-mood=tired] .island-photo { object-position:85% 50% }
+.island-stage:is([data-mood=out],[data-mood=party]) .island-photo { height:auto; top:48%; translate:0 -50%; mask-image:linear-gradient(transparent, #1f2f1f 17% 94%,transparent) }
+.island-stage[data-view=photo]::before, .island-stage[data-view=paper]::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(#1f2f1fe6, #1f2f1fa6 21%,transparent 36% 70%,#1f2f1fe6 87%,#1f2f1f) }
+.island-stage[data-view=paper]::after { content:''; position:absolute; z-index:-2; inset:0; height:210%; background:url(/assets/guide/island/sunrise.webp) center top / cover no-repeat }
+.island-stage[data-view=paper]::before { background:linear-gradient(#1f2f1ff2, #1f2f1f26 32%,#1f2f1f55 56%,#1f2f1ff5 82%) }
+.island-desk { position:absolute; inset:60px 0 calc(151px + env(safe-area-inset-bottom)); display:grid; place-items:center; container-type:size }
+.desk-line { position:absolute; bottom:calc(127px + env(safe-area-inset-bottom)); width:100%; font-size:16px; font-weight:600; text-align:center }
+.island-paper {
+  position:relative; --sheet:min(85cqw, 58cqh,350px); width:var(--sheet); container-type:inline-size;
+  background:var(--milk); color:var(--ink); padding:0;
+  mask:radial-gradient(circle at left calc(var(--sheet) * 1.21),transparent 1.7cqw,var(--ink) 1.95cqw) left/51% 100% no-repeat,
+    radial-gradient(circle at right calc(var(--sheet) * 1.21),transparent 1.7cqw,var(--ink) 1.95cqw) right/51% 100% no-repeat;
+  border-radius:4px;
+}
+.island-paper::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.14; mix-blend-mode:multiply; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.73' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' opacity='.72' d='M0 0h130v130H0z'/%3E%3C/svg%3E") }
+.island-paper header, .paper-caption { display:flex; align-items:center; justify-content:space-between; height:16cqw; margin:0 5cqw }
+.island-paper header svg { width:10cqw; color:var(--pine) }
+.island-paper header strong { letter-spacing:.12em; font-size:5.9cqw; font-weight:800 }
+.island-paper header small,.paper-caption time { font:600 3.6cqw/1.3 'JetBrains Mono',monospace; letter-spacing:.085em; color:var(--pine) }
+.paper-land { width:90cqw; aspect-ratio:1; margin:auto; display:block }
+.paper-caption { height:15cqw; font-size:5cqw }
+.paper-caption time { font-size:4cqw }
+.paper-rip { border-top:1px dashed #5f685682; margin:0 2.5cqw }
+.paper-taste { display:flex; align-items:center; gap:3cqw; padding:4cqw 5cqw 0 }
+.paper-taste img { width:19cqw; height:19cqw; object-fit:cover; border-radius:50% }
+.paper-taste small { display:block; font-size:3.9cqw; color:#5f6856; letter-spacing:.12em }
+.paper-taste b { display:block; font-size:4.3cqw; line-height:1.6; width:41cqw }
+.island-paper p { font-size:5cqw; font-weight:700; line-height:1.4; padding:4cqw 4cqw 5cqw 5cqw; max-width:75cqw }
+.island-seal { display:grid; place-items:center; position:absolute; right:2cqw; bottom:8cqw; width:29cqw; aspect-ratio:1; color:#b5482f; rotate:-10deg }
+.island-seal svg { width:100%; height:100% }
+.pass-stamp-target { border:2px dashed; border-radius:50%; font-size:4.8cqw; font-weight:700; line-height:1.35 }
+@media (prefers-reduced-motion:no-preference) {
+  .island-land { animation:island-pan .62s ease-out both }
+  .island-photo { animation:island-photo-in .58s ease-out both }
+  .island-seal:not(button) { animation:island-press .38s cubic-bezier(.63,.04,.8,.51) both }
+}
+@keyframes island-pan { from { transform:scale(1.045) translateX(1.7%); opacity:.5 } }
+@keyframes island-photo-in { from { clip-path:circle(0 at 67% 66%) } to { clip-path:circle(105% at 67% 66%) } }
+@keyframes island-press { from { opacity:0; scale:1.6 } 80% { opacity:1; scale:.95 } to { scale:1 } }
+
+@media (min-aspect-ratio: 6/5) {
+  .island-stage[data-view=land]::before { background:linear-gradient(to right,var(--field) 39%,transparent 57%) }
+}
+@container (aspect-ratio > 6/5) and (height < 500px) {
+  .island-stage[data-view=land] .island-title { top:55px }
+  .island-stage[data-view=land] .island-title h1 { font-size:20px }
+  .island-stage[data-view=land] .island-title p { margin-top:2px; font-size:14px }
+  .island-stage[data-view=land] .island-options { bottom:calc(88px + env(safe-area-inset-bottom)) }
+  .island-options button { gap:3px; font-size:13px }
+  .island-options i { width:36px; height:36px }
+  .island-stage[data-view=land] .island-foot { bottom:calc(7px + env(safe-area-inset-bottom)) }
+  .island-stage[data-view=land] .island-foot p { margin-bottom:4px; font-size:13px }
+  .island-stage[data-view=land] .play-next { height:44px }
+}

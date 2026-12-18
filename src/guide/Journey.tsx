@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Share2, X } from 'lucide-react'
-import { trackEvent } from '../../analytics'
-import { ENDING, MOODS, STOPS, WISHES, findMood, savePass, type Mood, type Pass } from './journeyContent'
-import { markDone } from './progress'
+import { ArrowRight, Check, Share2, X, Footprints, Leaf, Moon, CakeSlice, Feather, Cake, Shell, Stamp } from 'lucide-react'
+import { trackEventWhenReady } from '../../analytics'
+import { ENDING, MOODS, STOPS, WISHES, findMood, type Mood } from './journeyContent'
+import { useJourney } from './useJourney'
+import { Companion } from './Companion'
+import { IslandPaper } from './IslandPaper'
 import './play.css'
 import './journey.css'
 
@@ -36,7 +38,7 @@ export function Wishes({ place }: { place: string }) {
     <ul className="wishes">
       {WISHES.map(({ want, get, image, href }) => (
         <li key={want}>
-          <a href={href} onClick={() => trackEvent('guide_action_click', { guide: place, link_name: want })}>
+          <a href={href} onClick={() => trackEventWhenReady('guide_action_click', { guide: place, link_name: want })}>
             <img src={image} alt="" width="200" height="200" loading="lazy" />
             <strong>{want}</strong><span>{get}</span><ArrowRight size={20} aria-hidden="true" />
           </a>
@@ -51,7 +53,7 @@ function ShareButton({ mood }: { mood: Mood }) {
   const share = async () => {
     const url = 'https://passport.kiwimu.com/guide/start?from=island_share'
     const text = `我今天登上月島了。心情：${mood.label}，配到${mood.taste}。你會配到哪一味？`
-    trackEvent('guide_share', { mood: mood.id })
+    trackEventWhenReady('guide_share', { mood: mood.id })
     try {
       if (navigator.share) await navigator.share({ title: '月島登島證', text, url })
       else { await navigator.clipboard.writeText(`${text} ${url}`); setNote('已複製，貼給朋友吧') }
@@ -68,15 +70,26 @@ function ShareButton({ mood }: { mood: Mood }) {
 }
 
 export default function Journey({ onText }: { onText: () => void }) {
-  const [stop, setStop] = useState(0)
-  const [got, setGot] = useState(false)
-  const [moodId, setMoodId] = useState<string>()
-  const [pass, setPass] = useState<Pass>()
+  const journey = useJourney()
+  const { frame: { mood: moodId, scene, date }, intro, stop, got, locked, select, go } = journey
+  const firstHeading = useRef<HTMLHeadingElement>(null)
+  const slip = useRef<HTMLSpanElement>(null)
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    if (scene === 'mood') firstHeading.current?.focus({ preventScroll: true })
+    if (scene !== 'blessing') { setRevealed(false); return }
+    // 等紙條真正顯示再開放下一步。減少動態時沒有動畫可等。
+    let active = true
+    const animations = slip.current?.getAnimations() ?? []
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (active) setRevealed(true)
+    })
+    return () => { active = false }
+  }, [scene])
   const next = useRef<HTMLButtonElement>(null)
   const ending = useRef<HTMLHeadingElement>(null)
-  const mood = findMood(moodId)
+  const mood = findMood(moodId)!
   const ended = stop === STOPS.length
-  const current = STOPS[stop]
 
   useEffect(() => {
     if (!ended) return
@@ -84,21 +97,25 @@ export default function Journey({ onText }: { onText: () => void }) {
     ending.current?.focus({ preventScroll: true })
   }, [ended])
 
-  const take = () => {
-    if (got) return
-    setGot(true)
-    trackEvent('guide_journey_step', { step: stop + 1, name: STOPS[stop].name })
-    requestAnimationFrame(() => next.current?.focus({ preventScroll: true }))
+  useEffect(() => {
+    if (intro) return
+    const src = stop === 0 ? mood.tasteImage : stop === 2 ? '/assets/guide/island/sunrise.webp' : null
+    if (!src) return
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.src = src
+  }, [stop, mood, intro])
+
+  useEffect(() => {
+    if (got && !locked && (stop !== 2 || revealed)) next.current?.focus({ preventScroll: true })
+  }, [got, locked, stop, revealed])
+
+  if (stop === -1) {
+    return <Companion journey={journey} onText={onText} nextImage={mood.image} />
   }
-  const choose = (id: string) => { setMoodId(id); take() }
-  const stamp = () => {
-    setPass(savePass(moodId!))
-    markDone('start')
-    trackEvent('guide_complete', { guide: 'start', mood: moodId! })
-    take()
-  }
-  const advance = () => { setStop(stop + 1); setGot(false) }
-  const restart = () => { setStop(0); setGot(false); setMoodId(undefined); setPass(undefined) }
+
+  const take = () => go(stop === 1 ? 'photo' : 'blessing')
+  const restart = () => go('mood', true)
 
   const bag = (
     <ol className="bag" aria-label={`已收集 ${ended ? 4 : stop + Number(got)} / ${STOPS.length}`}>
@@ -110,7 +127,7 @@ export default function Journey({ onText }: { onText: () => void }) {
     </ol>
   )
 
-  if (ended && mood && pass) {
+  if (ended) {
     return (
       <div className="journey-end">
         <div className="journey-end-in">
@@ -119,24 +136,73 @@ export default function Journey({ onText }: { onText: () => void }) {
             <p>{ENDING.line}</p>
           </header>
           <div className="journey-card">
-            <IslandPass mood={mood} date={pass.date} />
+            <div className="buddy-keepsake"><IslandPaper mood={mood} date={date} /></div>
             <ShareButton mood={mood} />
           </div>
           <section aria-labelledby="journey-next">
             <h2 id="journey-next">接下來，你想要什麼？</h2>
             <Wishes place="journey_end" />
-            <p className="journey-links"><button type="button" onClick={restart}>換個心情再走一次</button><Link to="/guide">回說明首頁</Link></p>
+            <p className="journey-links"><Link to="/guide/island" onClick={()=>trackEventWhenReady("guide_action_click",{guide:"journey_end",link_name:"逛月島"})}>逛月島</Link><button type="button" disabled={locked} onClick={restart}>換個心情再走一次</button><Link to="/guide">回說明首頁</Link></p>
           </section>
         </div>
       </div>
     )
   }
 
-  const line = !got ? current.say
-    : stop === 0 ? mood!.meet
-      : stop === 1 ? mood!.why
-        : stop === 2 ? '這句話，送給今天的你。'
-          : '蓋好了。歡迎你，月島的新島民。'
+  const advance = () => go((['dessert', 'machine', 'paper', 'end'] as const)[stop])
+  const current = STOPS[stop]
+  const line = !got ? current.say : stop === 2 ? '這句話，送給今天的你。' : '蓋好了。歡迎你，月島的新島民。'
+  const landscape = stop === 0
+  const photo = stop === 1 && got
+  const paper = stop === 3
+  if (landscape || photo || paper) {
+    const night = photo || paper || mood.id === 'tired'
+    const icons = [Footprints, Leaf, Moon, CakeSlice]
+    return (
+      <section className="island-stage" aria-label="登上月島" data-night={night || undefined}
+        data-view={landscape ? 'land' : photo ? 'photo' : 'paper'} data-mood={mood.id}>
+        {landscape && <img className="island-land" key={mood.id} src={mood.image} alt={`Kiwimu · ${mood.label}`} />}
+        {photo && <img className="island-photo" src={mood.tasteImage} alt={mood.taste} />}
+        <header className="island-top">
+          <Link to="/guide" aria-label="離開，回說明首頁"><X size={20} /></Link>
+          <ol aria-label={`已收集 ${stop + Number(got)} / 4`}>
+            {STOPS.map(({name},i) => {
+              const Icon = [Feather, Cake, Shell, Stamp][i]
+              return <li key={name} aria-label={name} aria-current={stop === i ? 'step' : undefined} data-collected={i < stop + Number(got) || undefined}>
+                <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
+              </li>
+            })}
+          </ol>
+          <button type="button" onClick={onText}>文字版</button>
+        </header>
+        {landscape && <>
+          <div className="island-title">
+            <h1 tabIndex={-1} ref={firstHeading}>今天的心情像什麼？</h1>
+            <p aria-live="polite"><span className="buddy-speaker">Kiwimu</span>{mood.meet}</p>
+          </div>
+          <div className="island-options" role="group" aria-label="選擇今天的心情">
+            {MOODS.map(({id,label},i) => {
+              const Icon = icons[i]
+              return <button type="button" key={id} aria-pressed={id === moodId} onClick={() => select({ mood: id })}>
+                <i><Icon size={24} strokeWidth={1.6} aria-hidden="true" /></i>{label}
+              </button>
+            })}
+          </div>
+        </>}
+        {photo && <div className="island-title"><h1>{mood.taste}</h1><p>{mood.why}</p></div>}
+        {paper && <>
+          <div className="island-desk"><IslandPaper mood={mood} date={date} onStamp={() => go('stamped')} locked={locked} /></div>
+          <h1 className="desk-line" aria-live="polite">{line}</h1>
+        </>}
+        <footer className="island-foot">
+          <p>{current.real}</p>
+          {(landscape || got) && <button className="play-next" type="button" ref={next} disabled={locked} onClick={advance}>
+            {current.next}<ArrowRight size={19} aria-hidden="true" />
+          </button>}
+        </footer>
+      </section>
+    )
+  }
 
   return (
     <section className="play journey" aria-label="登上月島">
@@ -148,14 +214,8 @@ export default function Journey({ onText }: { onText: () => void }) {
 
       <div className="play-stage">
         <div className="play-scene" key={stop}>
-          {stop === 0 && !got && (
-            <div className="moods">
-              {MOODS.map(({ id, label, image }) => <button key={id} type="button" onClick={() => choose(id)}><img src={image} alt="" width="600" height="600" /><span>{label}</span></button>)}
-            </div>
-          )}
-          {stop === 0 && got && <figure className="reveal"><img src={mood!.image} alt="今天的 Kiwimu" width="600" height="600" /><figcaption>{mood!.label}</figcaption></figure>}
           {stop === 1 && (
-            <button type="button" className="cloche" data-open={got || undefined} aria-label={got ? mood!.taste : '掀開蓋子'} onClick={take}>
+            <button type="button" className="cloche" data-open={got || undefined} aria-label={got ? mood!.taste : '掀開蓋子'} disabled={locked || got} onClick={take}>
               <figure className="reveal"><img src={mood!.tasteImage} alt="" width="640" height="640" /><figcaption>{got ? mood!.taste : ''}</figcaption></figure>
               <span className="cloche-lid" aria-hidden="true"><i /></span>
             </button>
@@ -163,12 +223,12 @@ export default function Journey({ onText }: { onText: () => void }) {
           {stop === 2 && (
             <div className="play-machine" data-done={got || undefined}>
               <img src="/assets/guide/gacha.webp" alt="Kiwimu 守著金色扭蛋機" width="900" height="900" />
-              <button type="button" className="play-tap play-knob" data-done={got || undefined} aria-label="轉動金色旋鈕" onClick={take}><i /></button>
+              <button type="button" className="play-tap play-knob" data-done={got || undefined} aria-label="轉動金色旋鈕" disabled={locked || got} onClick={take}><i /></button>
               {got && <span className="play-capsule" aria-hidden="true" />}
-              {got && <span className="slip">{mood!.blessing}</span>}
+              {got && <span className="slip" ref={slip} role="status">{mood!.blessing}</span>}
             </div>
           )}
-          {stop === 3 && <IslandPass mood={mood!} date={pass?.date ?? '今天'} stamped={got} onStamp={stamp} />}
+
         </div>
       </div>
 
@@ -179,9 +239,9 @@ export default function Journey({ onText }: { onText: () => void }) {
           <p aria-live="polite">{line}</p>
         </div>
         <div className="journey-foot">
-          {got
-            ? <><p>{current.real}</p><button type="button" ref={next} className="play-next is-ready" onClick={advance}>{current.next}<ArrowRight size={18} aria-hidden="true" /></button></>
-            : <p>{stop === 0 ? '一分鐘走完，不用登入。' : `再拿 ${STOPS.length - stop} 樣，就能完成登島證。`}</p>}
+          {got && !revealed ? <p role="status">祝福來了…</p> : got
+            ? <><p>{current.real}</p><button type="button" ref={next} className="play-next is-ready" disabled={locked} onClick={advance}>{current.next}<ArrowRight size={18} aria-hidden="true" /></button></>
+            : <p>{`再拿 ${STOPS.length - stop} 樣，就能完成登島證。`}</p>}
         </div>
       </div>
     </section>

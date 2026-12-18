@@ -45,15 +45,15 @@ export const LINE_URL = 'https://lin.ee/MndRHE2';
 
 export const GUIDE_INDEX = {
   title: '月島，一座可以玩的甜點島',
-  description: '甜點是入口。花一分鐘跟 Kiwimu 走一圈，選一個今天的心情，拿到配你的甜點、一句祝福和登島證。不用登入。',
+  description: '跟著 Kiwimu 逛月島：挑甜點、找風景、查訂單，第一次來也知道怎麼走。不用登入。',
 };
 
 export const GUIDES: Guide[] = [
   {
-    // 互動版是「登島」主線（Journey.tsx），這裡是它的文字版。
+    // 互動版是月島地圖（annan/Island.tsx）。舊的登島旅程（Journey.tsx）12/17 起沒有入口。
     slug: 'start',
-    intent: '第一次登島',
-    summary: '一分鐘，拿到你的登島證',
+    intent: '第一次來月島',
+    summary: '島上有什麼，一次看完',
     title: '第一次來月島',
     lead: '月島是台南安南區的甜點店，也是一座可以玩的島。甜點是入口，Kiwimu 會陪你認識自己、碰碰運氣，把每次來的紀錄留下來。',
     unordered: true,
@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
       { title: '留下紀錄', text: '登入會員護照，訂單、測驗報告和集章都在一起。', link: { label: '打開會員護照', href: '/?tab=hub' } },
       { title: '來島上坐坐', text: '店址、營業時間和交通，都在島嶼地圖。', link: { label: '打開島嶼地圖', href: from('https://map.kiwimu.com/') } },
     ],
-    notes: ['看菜單、做測驗和下單都不需要先登入。', '登島證是紀念，只存在你的裝置，不能兌換，也不算集章。'],
+    notes: ['看菜單、做測驗和下單都不需要先登入。'],
     action: { label: '看甜點菜單', href: from('https://map.kiwimu.com/menu') },
   },
   {

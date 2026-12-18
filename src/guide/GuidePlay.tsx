@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
-import { trackEvent } from '../../analytics'
+import { trackEventWhenReady } from '../../analytics'
 import { GUIDES, type Guide } from './content'
 import { markDone, readDone } from './progress'
 import { SCENES } from './scenes'
@@ -13,6 +13,8 @@ const cover = (slug: string) => slug === 'member'
 
 /** step：-1 開場、0…n-1 每一步、n 過關。 */
 export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () => void }) {
+  const visited = useRef(new Set<number>())
+  const interacted = useRef(new Set<number>())
   const total = guide.steps.length
   const [step, setStep] = useState(-1)
   const [acted, setActed] = useState<number[]>([])
@@ -26,15 +28,21 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
   useEffect(() => {
     if (!finished) return
     markDone(guide.slug)
-    trackEvent('guide_complete', { guide: guide.slug })
+    trackEventWhenReady('guide_complete', { guide: guide.slug })
   }, [finished, guide.slug])
 
   const go = (to: number) => {
-    if (step === -1) trackEvent('guide_start', { guide: guide.slug })
+    if (to >= 0 && to < total && !visited.current.has(to)) {
+      if (!visited.current.size) trackEventWhenReady('guide_start', { guide: guide.slug })
+      visited.current.add(to)
+      trackEventWhenReady('guide_step_view', { guide: guide.slug, step: to + 1 })
+    }
     setStep(to)
   }
   const act = () => {
-    if (done) return
+    if (done || step < 0 || interacted.current.has(step)) return
+    interacted.current.add(step)
+    trackEventWhenReady('guide_step_action', { guide: guide.slug, step: step + 1 })
     setActed((list) => [...list, step])
     // 點過之後，鍵盤與讀屏使用者直接接到「下一步」。
     requestAnimationFrame(() => next.current?.focus({ preventScroll: true }))
@@ -42,7 +50,7 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
 
   const line = step === -1 ? guide.hello : finished ? guide.bye : done ? current.reply : current.say
   const action = (className: string, label = guide.action.label) => (
-    <a className={className} href={guide.action.href} onClick={() => trackEvent('guide_action_click', { guide: guide.slug, link_name: guide.action.label, step })}>
+    <a className={className} href={guide.action.href} onClick={() => trackEventWhenReady('guide_action_click', { guide: guide.slug, link_name: guide.action.label, step })}>
       {label}<ArrowRight size={18} aria-hidden="true" />
     </a>
   )

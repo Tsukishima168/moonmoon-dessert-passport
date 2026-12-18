@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Play } from 'lucide-react'
-import { trackEvent, trackEventWhenReady } from '../../analytics'
+import { trackEventWhenReady } from '../../analytics'
 import { FAQS, GUIDES, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL, findGuide, type Guide, type GuideLink } from '../guide/content'
 import GuidePlay from '../guide/GuidePlay'
-import Journey, { IslandPass, Wishes } from '../guide/Journey'
+import { Wishes } from '../guide/Journey'
 import { findMood, readPass } from '../guide/journeyContent'
 import { readDone } from '../guide/progress'
 import '../guide/guide.css'
@@ -19,7 +19,7 @@ function useGuideMeta(title: string, path: string) {
 
 function Action({ link, guide, className }: { link: GuideLink; guide: string; className: string }) {
   return (
-    <a className={className} href={link.href} onClick={() => trackEvent('guide_action_click', { guide, link_name: link.label })}>
+    <a className={className} href={link.href} onClick={() => trackEventWhenReady('guide_action_click', { guide, link_name: link.label })}>
       {link.label}
       <ArrowRight size={18} aria-hidden="true" />
     </a>
@@ -40,8 +40,6 @@ function Contact() {
 
 function GuideIndex() {
   const done = readDone()
-  const [pass] = useState(readPass)
-  const mood = findMood(pass?.mood)
   const howTos = GUIDES.filter((guide) => guide.slug !== 'start')
   useGuideMeta(GUIDE_INDEX.title, '/guide')
   return (
@@ -49,15 +47,13 @@ function GuideIndex() {
       <section className="guide-hero">
         <div>
           <h1><span>月島，一座</span><span>可以玩的甜點島</span></h1>
-          <p>{mood ? `你上次來的心情是「${mood.label}」。今天呢？` : '甜點是入口。花一分鐘跟 Kiwimu 走一圈，看看今天的你會配到哪一味。'}</p>
+          <p>跟著 Kiwimu 逛一圈：挑甜點、找風景、查訂單。不用登入。</p>
           <div className="guide-hero-actions">
-            <Link className="member-button member-button-gold" to="/guide/start">{mood ? '再登島一次' : '登島'}<ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link className="member-button member-button-gold" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '逛月島' })}>逛月島<ArrowRight size={18} aria-hidden="true" /></Link>
             <Action className="guide-hero-link" guide="in_store" link={{ label: '我在店裡，要抽扭蛋', href: STORE_GACHA_URL }} />
           </div>
         </div>
-        {mood && pass
-          ? <div className="guide-hero-pass"><IslandPass mood={mood} date={pass.date} /></div>
-          : <img src="/assets/guide/start.webp" alt="Kiwimu 走上森林裡的階梯" width="900" height="900" />}
+        <img src="/assets/guide/island/green-welcome.webp" alt="Kiwimu 在月島拱門前揮手" width="622" height="622" />
       </section>
 
       <section className="guide-wishes" aria-labelledby="guide-wishes-title">
@@ -106,7 +102,9 @@ function GuideText({ slug, onPlay }: { slug: string; onPlay: () => void }) {
     <>
       <div className="guide-tools">
         <Link className="guide-back" to="/guide"><ArrowLeft size={18} aria-hidden="true" />全部說明</Link>
-        <button type="button" className="guide-back" onClick={onPlay}><Play size={16} aria-hidden="true" />互動版</button>
+        {slug === 'start'
+          ? <Link className="guide-back" to="/guide/island"><Play size={16} aria-hidden="true" />逛月島</Link>
+          : <button type="button" className="guide-back" onClick={onPlay}><Play size={16} aria-hidden="true" />互動版</button>}
       </div>
       <article className="guide-article">
         <header>
@@ -154,12 +152,12 @@ function GuideDetail({ guide, mainRef }: { guide: Guide; mainRef: React.RefObjec
   const [text, setText] = useState(false)
   useGuideMeta(guide.title, `/guide/${guide.slug}`)
   const show = (value: boolean) => { setText(value); window.scrollTo(0, 0) }
-  const openText = () => { trackEvent('guide_text_view', { guide: guide.slug }); show(true) }
-  return text
+  const openText = () => { trackEventWhenReady('guide_text_view', { guide: guide.slug }); show(true) }
+  return text || guide.slug === 'start'
     ? <Shell mainRef={mainRef}><GuideText slug={guide.slug} onPlay={() => show(false)} /></Shell>
     : (
       <main ref={mainRef} tabIndex={-1} className="guide-play-main">
-        {guide.slug === 'start' ? <Journey onText={openText} /> : <GuidePlay guide={guide} onText={openText} />}
+        <GuidePlay guide={guide} onText={openText} />
       </main>
     )
 }
