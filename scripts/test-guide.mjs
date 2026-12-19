@@ -16,6 +16,11 @@ for (const { path, title } of pages) {
   assert.ok(html.includes(`<title>${title}｜月島甜點</title>`), `${path} 標題不對`);
   assert.ok(html.includes(`<link rel="canonical" href="https://passport.kiwimu.com${path}"`), `${path} canonical 不對`);
   assert.ok(html.includes(`<h1>${title}</h1>`) && !html.includes('<h1>月島甜點會員中心</h1>'), `${path} 缺文字版`);
+  assert.ok(html.includes('"@type":"BreadcrumbList"'), `${path} 缺 BreadcrumbList`);
+  if (path === '/guide') {
+    assert.ok(html.includes('"@type":"FAQPage"'), '/guide 缺 FAQPage');
+    assert.ok(html.includes('Kiwimu Passport 是什麼？'), '/guide 文字版缺 FAQ');
+  }
 }
 
 const hosts = new Set(['kiwimu.com', 'map.kiwimu.com', 'shop.kiwimu.com', 'gacha.kiwimu.com', 'passport.kiwimu.com', 'lin.ee']);

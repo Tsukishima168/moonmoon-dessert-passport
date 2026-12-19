@@ -180,10 +180,12 @@ export const GUIDES: Guide[] = [
 ];
 
 export const FAQS: Array<{ q: string; a: string; slug?: string }> = [
-  { q: '一定要登入才能用嗎？', a: '不用。看菜單、下單、做測驗和抽扭蛋都不需要會員護照。登入是為了之後找得到紀錄。', slug: 'member' },
+  { q: 'Kiwimu Passport 是什麼？', a: '月島甜點的會員中心，集章紀錄、甜點訂單與已購 MBTI 報告都收在這裡。', slug: 'member' },
+  { q: '一定要登入才能用嗎？', a: '不用。看菜單、下單、做測驗和抽扭蛋都不需要會員護照。使用 Google 登入即可加入並保存紀錄。', slug: 'member' },
+  { q: '已購的 MBTI 報告在哪裡看？', a: '使用購買時的同一個 Google 帳號登入會員護照，即可在書櫃查看已購報告。', slug: 'quiz' },
   { q: '我的訂單為什麼沒出現？', a: '先確認是不是用下單時的同一個 Google 帳號登入。沒登入時下的訂單不會自動出現，請用 LINE 告訴我們訂購人姓名和取貨日期。', slug: 'member' },
   { q: '扭蛋的兌換連結不見了怎麼辦？', a: '來店告訴店員姓名、手機和生日，核對後可以補發。', slug: 'gacha' },
-  { q: '積分可以換東西嗎？', a: '實體兌換還沒開放。開放時會在會員護照說明。', slug: 'member' },
+  { q: '集章和積分可以換東西嗎？', a: '實體兌換還沒開放。開放時會在會員護照說明。', slug: 'member' },
 ];
 
 export const findGuide = (slug?: string) => GUIDES.find((guide) => guide.slug === slug);

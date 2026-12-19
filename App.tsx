@@ -7,6 +7,7 @@ import { BRANDING } from './constants';
 import PassportScreen from './PassportScreen';
 import LoadingScreen from './components/LoadingScreen';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
+import { InAppBrowserLoginGuide } from './components/InAppBrowserLoginGuide';
 import { isSsoBrokerMode } from './src/lib/ssoBroker';
 import {
   unlockStamp,
@@ -277,7 +278,7 @@ const LandingScreen: React.FC<{ onOpenPassport: () => void; passportCoverNumber:
 };
 
 const SsoBrokerScreen = () => {
-  const { user, loading, error, signInWithGoogle } = useSupabaseAuth();
+  const { user, loading, error, inAppBrowser, inAppLoginUrl, signInWithGoogle } = useSupabaseAuth();
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -292,36 +293,47 @@ const SsoBrokerScreen = () => {
   return (
     <div className="ku-passport-route-shell flex items-center justify-center bg-brand-cream px-6 text-center">
       <div className="w-full max-w-sm rounded-[24px] border border-[#D8D7C4] bg-white p-8 shadow-[0_16px_32px_#10211530]">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#D8D7C4] bg-brand-gold">
-          <LogIn size={22} className="text-brand-black" />
-        </div>
-        <p className="mb-3 text-[12px] font-black uppercase tracking-[0.28em] text-brand-black/65">
-          Kiwimu Passport
-        </p>
-        <h1 className="text-2xl font-black leading-tight text-brand-black">
-          正在確認會員身份
-        </h1>
-        <p className="mt-4 text-sm font-semibold leading-7 text-brand-black/65">
-          這個視窗只用來完成登入。完成後會自動回到原本頁面。
-        </p>
-        {error ? (
-          <>
-          <p role="alert" className="mt-5 text-sm font-semibold leading-7 text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              startedRef.current = false;
-              void signInWithGoogle();
-            }}
-            className="mt-6 w-full rounded-full border border-brand-black bg-brand-black px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-brand-bg shadow-[0_8px_28px_#1F2F1F26] hover:bg-brand-green transition-colors"
-          >
-            重新登入
-          </button>
-          </>
+        {inAppBrowser && inAppLoginUrl && !user ? (
+          <InAppBrowserLoginGuide
+            browser={inAppBrowser}
+            externalUrl={inAppLoginUrl}
+            variant="inline"
+            onTryAnyway={() => void signInWithGoogle(undefined, { force: true })}
+          />
         ) : (
-          <p className="mt-6 animate-pulse text-xs font-black uppercase tracking-[0.2em] text-brand-black/65">
-            正在開啟 Google 登入…
-          </p>
+          <>
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#D8D7C4] bg-brand-gold">
+              <LogIn size={22} className="text-brand-black" />
+            </div>
+            <p className="mb-3 text-[12px] font-black uppercase tracking-[0.28em] text-brand-black/65">
+              Kiwimu Passport
+            </p>
+            <h1 className="text-2xl font-black leading-tight text-brand-black">
+              正在確認會員身份
+            </h1>
+            <p className="mt-4 text-sm font-semibold leading-7 text-brand-black/65">
+              這個視窗只用來完成登入。完成後會自動回到原本頁面。
+            </p>
+            {error ? (
+              <>
+              <p role="alert" className="mt-5 text-sm font-semibold leading-7 text-red-700">{error}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  startedRef.current = false;
+                  void signInWithGoogle(undefined, { force: true });
+                }}
+                className="mt-6 w-full rounded-full border border-brand-black bg-brand-black px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-brand-bg shadow-[0_8px_28px_#1F2F1F26] hover:bg-brand-green transition-colors"
+              >
+                重新登入
+              </button>
+              </>
+            ) : (
+              <p className="mt-6 animate-pulse text-xs font-black uppercase tracking-[0.2em] text-brand-black/65">
+                正在開啟 Google 登入…
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -331,7 +343,16 @@ const SsoBrokerScreen = () => {
 // -- Main App --
 
 function App() {
-  const { user: supabaseUser, signInWithGoogle, signOut: supabaseSignOut, error: authError, clearError: clearAuthError } = useSupabaseAuth();
+  const {
+    user: supabaseUser,
+    signInWithGoogle,
+    signOut: supabaseSignOut,
+    error: authError,
+    clearError: clearAuthError,
+    inAppBrowser,
+    inAppLoginUrl,
+    dismissInAppLoginPrompt,
+  } = useSupabaseAuth();
   const [screen, setScreen] = useState<Screen>(getInitialScreen);
   const [passportTab, setPassportTab] = useState<PassportTab>(getInitialPassportTab);
   const [loading, setLoading] = useState(true);
@@ -764,6 +785,15 @@ function App() {
       </main>
 
       <PwaInstallPrompt />
+      {inAppBrowser && inAppLoginUrl && (
+        <InAppBrowserLoginGuide
+          browser={inAppBrowser}
+          externalUrl={inAppLoginUrl}
+          variant="modal"
+          onDismiss={dismissInAppLoginPrompt}
+          onTryAnyway={() => void signInWithGoogle(undefined, { force: true })}
+        />
+      )}
         </>
       )}
 
