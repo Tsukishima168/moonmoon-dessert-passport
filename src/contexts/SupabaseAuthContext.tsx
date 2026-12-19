@@ -34,6 +34,11 @@ import {
 import { trackAuthConversion } from '../../analytics';
 import { decideAuthConversion } from '../lib/authConversionGuard';
 import { registerPendingDelivery, runAfterPendingDelivery } from '../lib/deliveryGate';
+import {
+  buildExternalBrowserLoginUrl,
+  detectInAppBrowser,
+  type InAppBrowserInfo,
+} from '../lib/inAppBrowser';
 
 // ── Context ───────────────────────────────────────────────────────────────────
 
@@ -41,7 +46,10 @@ interface SupabaseAuthContextType {
   user: User | null;
   loading: boolean;
   error: string | null;
-  signInWithGoogle: (returnTo?: string) => Promise<void>;
+  inAppBrowser: InAppBrowserInfo | null;
+  inAppLoginUrl: string | null;
+  signInWithGoogle: (returnTo?: string, options?: { force?: boolean }) => Promise<void>;
+  dismissInAppLoginPrompt: () => void;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -52,6 +60,10 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [inAppBrowser] = useState<InAppBrowserInfo | null>(() =>
+    typeof navigator !== 'undefined' ? detectInAppBrowser(navigator.userAgent) : null,
+  );
+  const [inAppLoginUrl, setInAppLoginUrl] = useState<string | null>(null);
 
   useEffect(() => {
     // 跨站 SSO：若 URL 帶有 ?redirect_to=，存到 sessionStorage 再清除 URL
@@ -223,7 +235,7 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
     return () => { alive = false; subscription.unsubscribe(); };
   }, []);
 
-  const signInWithGoogle = async (returnTo?: string) => {
+  const signInWithGoogle = async (returnTo?: string, options?: { force?: boolean }) => {
     const client = supabase;
     if (!client) {
       console.error('[SupabaseAuth] Google sign-in unavailable: missing client configuration.');
@@ -236,6 +248,19 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       typeof returnTo === 'string'
         ? returnTo
         : getPendingRedirectTo() ?? window.location.href;
+
+    // App 內建瀏覽器（Threads／IG／FB／LINE）會被 Google OAuth 擋 403 disallowed_useragent：
+    // 預設先顯示改用 Safari／Chrome 開啟的引導（保留合法跨站 redirect_to），並留 force 逃生門。
+    if (inAppBrowser && !options?.force) {
+      setInAppLoginUrl(
+        buildExternalBrowserLoginUrl(window.location.href, resolvedReturnTo, {
+          forLine: inAppBrowser.supportsLineExternalParam,
+        }),
+      );
+      return;
+    }
+    setInAppLoginUrl(null);
+
     ensureRedirectTo(resolvedReturnTo);
     await releaseSameOriginServiceWorkersForOAuth();
 
@@ -270,7 +295,19 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
   };
 
   return (
-    <SupabaseAuthContext.Provider value={{ user, loading, error, signInWithGoogle, signOut: handleSignOut, clearError: () => setError(null) }}>
+    <SupabaseAuthContext.Provider
+      value={{
+        user,
+        loading,
+        error,
+        inAppBrowser,
+        inAppLoginUrl,
+        signInWithGoogle,
+        dismissInAppLoginPrompt: () => setInAppLoginUrl(null),
+        signOut: handleSignOut,
+        clearError: () => setError(null),
+      }}
+    >
       {children}
     </SupabaseAuthContext.Provider>
   );
