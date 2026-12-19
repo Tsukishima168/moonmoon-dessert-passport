@@ -20,22 +20,23 @@
 .annan-game #answers>*:last-child{background:var(--deep);color:var(--cream);flex:1}
 .annan-game nav{margin-top:12px;border-top:1px solid #304f2f24}
 .annan-game nav button{font-size:14px;color:var(--soft);font-weight:550}
-.annan-game #stage{position:relative;isolation:isolate;overflow:hidden;background:var(--deep)}
+.annan-game #stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 50% 42%,#2f4b38 0%,var(--deep) 100%)}
 .annan-game #art{position:absolute;inset:0;container-type:size;overflow:hidden}
-.annan-game #art:before{content:'';position:absolute;inset:-12%;background:var(--island) center/cover;filter:blur(10px) brightness(.85)}
+.annan-game #art:before{content:'';position:absolute;inset:-12%;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(10px) brightness(.9)}
 .annan-game .chart{position:absolute;width:min(108cqw,78cqh);aspect-ratio:2/3;left:50%;top:50%;transform:translate(-50%,-50%)}
-.annan-game .garden{position:absolute;inset:0;background:var(--island) center/cover;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);overflow:hidden}
+.annan-game .garden{position:absolute;inset:0;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);overflow:hidden}
 .annan-game .walker{position:absolute;z-index:1;left:58.6%;top:79.8%;width:24%;transform:translate(-50%,-91%)}
 .annan-game .walker canvas{width:100%;display:block;position:relative}
 .annan-game .walker:before{content:'';position:absolute;inset:86% 8% 3% 16%;background:radial-gradient(ellipse,#1f2f1f80,transparent 70%)}
 .annan-game[data-sky=morning] .walker:before{inset:86% -40% 1% -4%;background:radial-gradient(ellipse 46% 42% at 48% 52%,#1f2f1f66,transparent)}
 .annan-game .garden i{position:absolute;pointer-events:none}
-.annan-game .leaves{inset:0;background:var(--island) center/cover;clip-path:polygon(86% 90%,93% 81%,100% 78%,100% 100%,73% 100%);transform-origin:98% 100%;animation:annan-breeze 7s ease-in-out infinite alternate}
+.annan-game .leaves{inset:0;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;clip-path:polygon(86% 90%,93% 81%,100% 78%,100% 100%,73% 100%);transform-origin:98% 100%;animation:annan-breeze 7s ease-in-out infinite alternate}
 .annan-game .ripple{left:35%;top:89%;width:20%;height:.4%;background:var(--cream);border-radius:100%;box-shadow:12px 6px var(--cream),-10px 11px var(--gold);animation:annan-river 4s ease-in-out infinite alternate}
 .annan-game .mist,.annan-game .fireflies{display:none}
 .annan-game[data-sky=morning] .mist{display:block;inset:16% -30% 46%;background:radial-gradient(ellipse 32% 22% at 26% 34%,#fffaf0a6,transparent),radial-gradient(ellipse 38% 18% at 72% 62%,#fffaf08c,transparent);animation:annan-mist 16s ease-in-out infinite alternate}
-.annan-game[data-sky=night] #art:before{filter:brightness(.7) blur(10px)}
-.annan-game[data-sky=night] .walker canvas{filter:brightness(.8) saturate(.72)}
+.annan-game[data-sky=night] #art:before{filter:brightness(.95) blur(10px)}
+.annan-game[data-sky=night] .garden{filter:brightness(1.16) contrast(1.04)}
+.annan-game[data-sky=night] .walker canvas{filter:brightness(.95) saturate(.88)}
 .annan-game[data-sky=night] .glow{inset:0;background:radial-gradient(ellipse 17% 10% at 25% 43%,#ffd27a80,transparent),radial-gradient(ellipse 13% 7% at 79% 47.5%,#ffd27a66,transparent);mix-blend-mode:screen;animation:annan-light 5s ease-in-out infinite alternate}
 .annan-game[data-sky=night] .fireflies{display:block;width:5px;height:5px;border-radius:50%;left:36%;top:60%;background:#ffe9a8;box-shadow:0 0 8px 2px #ffd27a,30px -46px 5px 0 #ffd27a99,-46px 34px 5px 0 #ffd27a99,92px -18px 5px 0 #ffd27a99,130px 40px 6px 0 #ffd27a99,58px -110px 5px 0 #ffd27a99;animation:annan-fly 9s ease-in-out infinite alternate}
 @keyframes annan-mist{to{transform:translateX(16%)}}
