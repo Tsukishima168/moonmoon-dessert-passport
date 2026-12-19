@@ -236,13 +236,6 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
   }, []);
 
   const signInWithGoogle = async (returnTo?: string, options?: { force?: boolean }) => {
-    const client = supabase;
-    if (!client) {
-      console.error('[SupabaseAuth] Google sign-in unavailable: missing client configuration.');
-      setError('Google 登入暫時無法使用，請稍後再試；若持續發生，請聯繫月島協助。');
-      return;
-    }
-
     setError(null);
     const resolvedReturnTo =
       typeof returnTo === 'string'
@@ -251,6 +244,7 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     // App 內建瀏覽器（Threads／IG／FB／LINE）會被 Google OAuth 擋 403 disallowed_useragent：
     // 預設先顯示改用 Safari／Chrome 開啟的引導（保留合法跨站 redirect_to），並留 force 逃生門。
+    // 放於 !client 檢查之前，引導不依賴 Supabase 設定且可在本機無 .env 預覽驗證。
     if (inAppBrowser && !options?.force) {
       setInAppLoginUrl(
         buildExternalBrowserLoginUrl(window.location.href, resolvedReturnTo, {
@@ -260,6 +254,13 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       return;
     }
     setInAppLoginUrl(null);
+
+    const client = supabase;
+    if (!client) {
+      console.error('[SupabaseAuth] Google sign-in unavailable: missing client configuration.');
+      setError('Google 登入暫時無法使用，請稍後再試；若持續發生，請聯繫月島協助。');
+      return;
+    }
 
     ensureRedirectTo(resolvedReturnTo);
     await releaseSameOriginServiceWorkersForOAuth();
