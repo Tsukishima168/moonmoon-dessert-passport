@@ -42,7 +42,7 @@ import {
     loadProfileCenterDraft,
     saveProfileCenterDraftToProfile,
 } from './src/api/profileCenter';
-import { getUserPointsByIdentity } from './src/api/points';
+import { readPassportWallet } from './src/api/economy';
 import {
     ProfileCenterDraft,
     ProfileCenterSyncStatus,
@@ -184,24 +184,31 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         });
     }, []);
 
+    const requestVersion = React.useRef(0);
+    const [wallet, setWallet] = useState<{owner:string; balance:number | null} | null>(null);
     const refreshPoints = React.useCallback(async () => {
-        const state = getPassportState();
-        const localPoints = state.points || 0;
-
-        if (user?.id) {
-            const remotePoints = await getUserPointsByIdentity({ authUserId: user.id });
-            setPoints(remotePoints || localPoints);
+        const version = ++requestVersion.current;
+        const owner = user?.id;
+        if (!owner) {
+            setWallet(null);
+            setPoints(getPassportState().points || 0);
             return;
         }
-
-        if (profile?.userId) {
-            const remotePoints = await getUserPointsByIdentity({ lineUserId: profile.userId });
-            setPoints(remotePoints || localPoints);
-            return;
+        const result = await readPassportWallet({ authUserId: owner }).catch(() => null);
+        if (version === requestVersion.current) {
+            setWallet({owner, balance: result?.available ? result.balance : null});
         }
+    }, [user?.id]);
 
-        setPoints(localPoints);
-    }, [profile?.userId, user?.id]);
+    useEffect(() => {
+        window.addEventListener('pageshow', refreshPoints);
+        window.addEventListener('focus', refreshPoints);
+        return () => {
+            requestVersion.current++;
+            window.removeEventListener('pageshow', refreshPoints);
+            window.removeEventListener('focus', refreshPoints);
+        };
+    }, [refreshPoints]);
 
     useEffect(() => {
         const state = getPassportState();
@@ -235,6 +242,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
             const evt = e as CustomEvent<{ balance?: number }>;
             if (typeof evt.detail?.balance === 'number') {
                 setPoints(evt.detail.balance);
+                void refreshPoints();
                 return;
             }
             void refreshPoints();
@@ -599,7 +607,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                 passportCoverNumber={passportCoverNumber}
                                 passportMode={passportMode}
                                 userLevel={userLevel}
-                                points={points}
+                                points={user?.id ? (wallet?.owner === user.id ? wallet.balance : null) : points}
                                 unlockedCount={unlockedCount}
                                 visitedSiteCount={hubProfileSnapshot.visitedSiteCount}
                                 visitedSiteTotal={PUBLIC_MOONMOON_SITES.length}
@@ -659,6 +667,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                         onClose={() => setShowCheckinModal(false)}
                         onCheckinComplete={(balance) => {
                             setPoints(balance);
+                            void refreshPoints();
                         }}
                     />
                 )}

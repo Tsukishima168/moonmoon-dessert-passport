@@ -201,3 +201,14 @@ export async function adjustPointsByIdentity(
         return { ok: false, error: String(error) };
     }
 }
+
+export async function getLegacyWalletByIdentity(identity: PointIdentity) {
+    const profile = await resolveProfile(identity);
+    // The former activity log contains unverified device events, not ledger entries.
+    return {
+        ok: Boolean(profile),
+        balance: profile?.points ?? null,
+        history: [] as PointLog[],
+        error: profile ? undefined : 'Profile unavailable',
+    };
+}

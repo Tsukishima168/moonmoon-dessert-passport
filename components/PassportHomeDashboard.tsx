@@ -31,7 +31,7 @@ interface PassportHomeDashboardProps {
   passportCoverNumber: string;
   passportMode: string;
   userLevel: number;
-  points: number;
+  points: number | null;
   unlockedCount: number;
   visitedSiteCount: number;
   visitedSiteTotal: number;
@@ -253,8 +253,8 @@ export default function PassportHomeDashboard({
           <div className="member-card-top"><span>月島會員護照</span><span className="member-card-mode">{passportMode}</span></div>
           <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="Kiwimu 在綠葉旁等待你的下一次回訪" width="1517" height="1037" fetchPriority="high" />
           <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}</span><span>No. {passportCoverNumber}</span></div>
-          <div className="member-card-stats"><div><span>{hasIdentity ? '積分紀錄' : '此裝置積分'}</span><strong>{points.toLocaleString()}<small>P</small></strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
-          <p>{hasIdentity ? '積分可能包含此裝置紀錄；實體兌換尚未開放。' : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
+          <div className="member-card-stats"><div><span>{hasIdentity ? '會員點數' : '此裝置積分'}</span><strong>{points === null ? '—' : <>{points.toLocaleString()}<small>P</small></>}</strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
+          <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
         </div>
       </section>
 
