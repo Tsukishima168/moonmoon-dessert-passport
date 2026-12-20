@@ -10,7 +10,7 @@ const transpiled = ts.transpileModule(sourceCode, {
 }).outputText;
 
 const mod = await import(`data:text/javascript;base64,${Buffer.from(transpiled).toString('base64')}`);
-const { detectInAppBrowser, buildExternalBrowserLoginUrl } = mod;
+const { detectInAppBrowser, buildExternalBrowserLoginUrl, hasPendingRewardClaimInSearch } = mod;
 
 // 1. In-app browser detection
 assert.deepEqual(
@@ -78,4 +78,10 @@ assert.equal(
   'https://passport.kiwimu.com/',
 );
 
-console.log('in-app browser login guard: 15 checks passed');
+// 3. Pending reward claim detection (reminds users to re-tap claim after switching browsers)
+assert.equal(hasPendingRewardClaimInSearch('?claim_code=ABC123&reward=map_store_badge&from=map_store_badge'), true);
+assert.equal(hasPendingRewardClaimInSearch('reward=egg_master_2026_q1'), true);
+assert.equal(hasPendingRewardClaimInSearch('?tab=hub&from=map_hero_checkin'), false);
+assert.equal(hasPendingRewardClaimInSearch(''), false);
+
+console.log('in-app browser login guard: 19 checks passed');
