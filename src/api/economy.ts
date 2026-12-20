@@ -274,7 +274,7 @@ export async function readPassportWallet(identity: PointIdentity): Promise<Passp
         return unavailableSnapshot('Supabase not configured', 'UNAVAILABLE', ownerKey);
     }
 
-    if (identity.authUserId) {
+    if (identity.authUserId && import.meta.env.VITE_ECONOMY_V2_READ === 'true') {
         const requestId = crypto.randomUUID();
         const { data, error } = await supabase.rpc('economy_get_wallet', {
             p_source_site: 'passport',

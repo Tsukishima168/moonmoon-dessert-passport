@@ -1,3 +1,4 @@
+> 2026-12-20 現況：正式會員餘額讀取 profiles.points，訪客積分獨立。下方 V2 寫入及核銷為候選設計，未啟用。
 # Passport Economy v2 Adapter
 
 ## Scope

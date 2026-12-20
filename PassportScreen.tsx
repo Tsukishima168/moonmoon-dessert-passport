@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-    X,
     MapPin,
     ExternalLink,
     ShieldCheck,
-    Trophy,
+    ArrowLeft,
+    ChevronDown,
+    Settings,
+    CalendarDays,
+    ArrowRight,
+    LogOut,
 } from 'lucide-react';
 import { STAMPS, REWARD_TIERS, ACHIEVEMENTS, LINKS, PUBLIC_MOONMOON_SITES } from './constants';
 import { Stamp } from './types';
@@ -12,19 +16,20 @@ import { PassportTab } from './types';
 import {
     getPassportState,
     unlockStamp,
-    markRewardRedeemed,
     getUnlockedStampCount,
     calculateUserLevel,
     getVisitedSites,
+    addPassportPoints,
+    canCheckinToday,
+    getLocalCheckinStreak,
 } from './passportUtils';
 import BadgeJourney from './components/BadgeJourney';
 import PassportHomeDashboard from './components/PassportHomeDashboard';
+import { ActivityHistory } from './components/ActivityHistory';
 import MemberHub from './components/MemberHub';
 import ProfileCenter from './components/ProfileCenter';
 import CheckinCard from './components/CheckinCard';
 import CheckinModal from './components/CheckinModal';
-import RewardShop from './components/RewardShop';
-import { KiwimuUniverseNav } from './components/KiwimuUniverseNav';
 import { KiwimuAchievementModal } from './components/kiwimu/KiwimuAchievementModal';
 import { KiwimuPanel } from './components/kiwimu/KiwimuPanel';
 import { KiwimuRewardTierCard } from './components/kiwimu/KiwimuRewardTierCard';
@@ -37,21 +42,14 @@ import {
     loadProfileCenterDraft,
     saveProfileCenterDraftToProfile,
 } from './src/api/profileCenter';
-import {
-    derivePassportCheckinState,
-    getTaipeiDay,
-    performPassportCheckin,
-    readPassportWallet,
-    submitPassportActivation,
-    type PassportWalletSnapshot,
-} from './src/api/economy';
-import { getWalletOwnerKey } from './src/api/economyContract.js';
+import { readPassportWallet } from './src/api/economy';
 import {
     ProfileCenterDraft,
     ProfileCenterSyncStatus,
     saveProfileCenterDraft,
 } from './src/lib/profileCenter';
 import { readStoredMbtiResult } from './src/lib/mbtiResult';
+import { parseJourneyMode, type JourneyMode } from './src/lib/memberJourney';
 
 
 interface PassportScreenProps {
@@ -66,9 +64,8 @@ const normalizePublicPassportTab = (tab: string | null | undefined): PassportTab
 );
 
 const TAB_LABELS: Partial<Record<PassportTab, string>> = {
-    hub: '護照首頁',
-    journey: '任務',
-    rewards: '集章獎勵',
+    hub: '會員首頁',
+    journey: '我的集章',
 };
 
 const PASSPORT_TABS = (Object.entries(TAB_LABELS) as Array<[PassportTab, string]>).map(([key, label]) => ({ key, label }));
@@ -124,67 +121,33 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
     onTabChange,
 }) => {
     const [activeTab, setActiveTab] = useState<PassportTab>(normalizePublicPassportTab(initialTab));
+    const [journeyMode, setJourneyMode] = useState<JourneyMode>(() => parseJourneyMode(
+        new URLSearchParams(window.__PASSPORT_INITIAL_SEARCH__ ?? window.location.search).get('journey_mode')
+    ));
+    const goToJourney = (mode: JourneyMode = 'online') => {
+        setJourneyMode(mode);
+        setActiveTab('journey');
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', 'journey');
+        url.searchParams.set('journey_mode', mode);
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+        trackEvent('passport_journey_mode_selected', { journey_mode: mode });
+    };
     const [showAchievementModal, setShowAchievementModal] = useState<string | null>(null);
     const [showCheckinModal, setShowCheckinModal] = useState(false);
     const [unlockedCount, setUnlockedCount] = useState(0);
     const [redeemedRewards, setRedeemedRewards] = useState<string[]>([]);
+    const [canDailyCheckin, setCanDailyCheckin] = useState(canCheckinToday);
+    const [checkinStreak, setCheckinStreak] = useState(getLocalCheckinStreak);
     const [locationError, setLocationError] = useState<string | null>(null);
     const [isCheckingLocation, setIsCheckingLocation] = useState(false);
     const [gpsDebug, setGpsDebug] = useState<GpsDebugInfo | null>(null);
 
 
     const { isLoggedIn, profile } = useLiff();
-    const { user, signInWithGoogle } = useSupabaseAuth();
-    const activeWalletOwnerKey = getWalletOwnerKey({
-        authUserId: user?.id || null,
-        lineUserId: user?.id ? null : profile?.userId || null,
-    });
-    const [wallet, setWallet] = useState<PassportWalletSnapshot>({
-        available: true,
-        source: 'guest',
-        balance: 0,
-        history: [],
-        code: 'AUTH_REQUIRED',
-        ownerKey: null,
-    });
-    const [confirmedCheckinTaipeiDay, setConfirmedCheckinTaipeiDay] = useState<string | null>(null);
-    const walletRequestRef = React.useRef(0);
-    const walletOwnerKeyRef = React.useRef<string | null>(activeWalletOwnerKey);
-    walletOwnerKeyRef.current = activeWalletOwnerKey;
-    const walletIsCurrent = wallet.ownerKey === activeWalletOwnerKey;
-    const checkinState = React.useMemo(
-        () => {
-            const currentHistory = walletIsCurrent ? wallet.history : [];
-            if (!confirmedCheckinTaipeiDay) {
-                return derivePassportCheckinState(currentHistory);
-            }
-
-            const alreadyPresent = currentHistory.some((entry) =>
-                entry.sourceSite === 'passport'
-                && entry.referenceType === 'passport.daily_checkin'
-                && getTaipeiDay(entry.createdAt) === confirmedCheckinTaipeiDay
-            );
-            if (alreadyPresent) {
-                return derivePassportCheckinState(currentHistory);
-            }
-
-            return derivePassportCheckinState([
-                {
-                    id: `server-confirmed-${confirmedCheckinTaipeiDay}`,
-                    delta: 0,
-                    balanceAfter: walletIsCurrent ? wallet.balance : null,
-                    entryType: 'earn',
-                    sourceSite: 'passport',
-                    referenceType: 'passport.daily_checkin',
-                    referenceId: `passport-checkin-${confirmedCheckinTaipeiDay}`,
-                    createdAt: `${confirmedCheckinTaipeiDay}T12:00:00+08:00`,
-                },
-                ...currentHistory,
-            ]);
-        },
-        [confirmedCheckinTaipeiDay, wallet.balance, wallet.history, walletIsCurrent]
-    );
-    const points = walletIsCurrent ? wallet.balance : 0;
+    const { user, loading: authLoading, signInWithGoogle, signOut } = useSupabaseAuth();
+    const [signingOut, setSigningOut] = useState(false);
+    const [points, setPoints] = useState(0);
     const [hubProfileSnapshot, setHubProfileSnapshot] = useState<{
         mbtiType: string | null;
         visitedSiteCount: number;
@@ -199,7 +162,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
     const [isProfileCenterHydrated, setIsProfileCenterHydrated] = useState(false);
     const [profileCenterSyncStatus, setProfileCenterSyncStatus] = useState<ProfileCenterSyncStatus>({
         tone: 'idle',
-        message: '尚未檢查 shared profiles 同步狀態。',
+        message: '正在確認會員資料同步狀態。',
     });
 
     const handleHubProfileSnapshotChange = React.useCallback((snapshot: {
@@ -221,96 +184,87 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         });
     }, []);
 
-    const refreshWallet = React.useCallback(async () => {
-        const identity = {
-            authUserId: user?.id || null,
-            lineUserId: user?.id ? null : profile?.userId || null,
-        };
-        const expectedOwnerKey = getWalletOwnerKey(identity);
-        const requestId = walletRequestRef.current + 1;
-        walletRequestRef.current = requestId;
-        const nextWallet = await readPassportWallet(identity);
-
-        if (
-            walletRequestRef.current === requestId
-            && walletOwnerKeyRef.current === expectedOwnerKey
-            && nextWallet.ownerKey === expectedOwnerKey
-        ) {
-            setWallet(nextWallet);
+    const requestVersion = React.useRef(0);
+    const [wallet, setWallet] = useState<{owner:string; balance:number | null} | null>(null);
+    const refreshPoints = React.useCallback(async () => {
+        const version = ++requestVersion.current;
+        const owner = user?.id;
+        if (!owner) {
+            setWallet(null);
+            setPoints(getPassportState().points || 0);
+            return;
         }
-    }, [profile?.userId, user?.id]);
+        const result = await readPassportWallet({ authUserId: owner }).catch(() => null);
+        if (version === requestVersion.current) {
+            setWallet({owner, balance: result?.available ? result.balance : null});
+        }
+    }, [user?.id]);
 
     useEffect(() => {
-        walletRequestRef.current += 1;
-        setConfirmedCheckinTaipeiDay(null);
-        setShowCheckinModal(false);
-        setWallet((current) => {
-            if (current.ownerKey === activeWalletOwnerKey) return current;
-            return {
-                available: activeWalletOwnerKey === null,
-                source: activeWalletOwnerKey === null ? 'guest' : 'unavailable',
-                balance: 0,
-                history: [],
-                code: activeWalletOwnerKey === null ? 'AUTH_REQUIRED' : 'UNAVAILABLE',
-                ownerKey: activeWalletOwnerKey,
-                error: activeWalletOwnerKey === null
-                    ? undefined
-                    : 'Wallet identity changed; awaiting an authority refresh',
-            };
-        });
-    }, [activeWalletOwnerKey]);
+        window.addEventListener('pageshow', refreshPoints);
+        window.addEventListener('focus', refreshPoints);
+        return () => {
+            requestVersion.current++;
+            window.removeEventListener('pageshow', refreshPoints);
+            window.removeEventListener('focus', refreshPoints);
+        };
+    }, [refreshPoints]);
 
     useEffect(() => {
         const state = getPassportState();
         setUnlockedCount(getUnlockedStampCount());
         setRedeemedRewards(state.redeemedRewards);
+        setCanDailyCheckin(canCheckinToday());
+        setCheckinStreak(getLocalCheckinStreak());
         const storedMbti = readStoredMbtiResult();
         setHubProfileSnapshot({
             mbtiType: storedMbti?.mbtiType ?? null,
             visitedSiteCount: getVisitedSites().length,
         });
-        void refreshWallet();
+        void refreshPoints();
 
-        // Client events are refresh hints only. Their payload can never set an
-        // official balance or award points.
-        const handleExternalPoints = () => {
-            void refreshWallet();
+        // LIFF-4: Listen for cross-site points from Gacha
+        const handleExternalPoints = (e: Event) => {
+            const evt = e as CustomEvent<{ points: number; action: string; description: string }>;
+            if (!evt.detail?.points) return;
+            const newBalance = addPassportPoints(evt.detail.points, evt.detail.action as any, evt.detail.description);
+            setPoints(newBalance);
         };
 
         const handlePassportMigrated = () => {
             const newState = getPassportState();
             setUnlockedCount(getUnlockedStampCount());
             setRedeemedRewards(newState.redeemedRewards);
-            void refreshWallet();
+            void refreshPoints();
         };
 
-        const handlePointsUpdated = () => {
-            void refreshWallet();
+        const handlePointsUpdated = (e: Event) => {
+            const evt = e as CustomEvent<{ balance?: number }>;
+            if (typeof evt.detail?.balance === 'number') {
+                setPoints(evt.detail.balance);
+                void refreshPoints();
+                return;
+            }
+            void refreshPoints();
         };
 
         const handleDailyCheckin = () => {
-            void refreshWallet();
+            setCanDailyCheckin(canCheckinToday());
+            setCheckinStreak(getLocalCheckinStreak());
         };
 
         document.addEventListener('kiwimu:points_earned', handleExternalPoints);
         document.addEventListener('kiwimu:passport_migrated', handlePassportMigrated);
         document.addEventListener('passport-points-updated', handlePointsUpdated);
         document.addEventListener('daily-checkin', handleDailyCheckin);
-        document.addEventListener('economy-wallet-updated', handlePointsUpdated);
 
         return () => {
             document.removeEventListener('kiwimu:points_earned', handleExternalPoints);
             document.removeEventListener('kiwimu:passport_migrated', handlePassportMigrated);
             document.removeEventListener('passport-points-updated', handlePointsUpdated);
             document.removeEventListener('daily-checkin', handleDailyCheckin);
-            document.removeEventListener('economy-wallet-updated', handlePointsUpdated);
         };
-    }, [isLoggedIn, profile, refreshWallet, user]);
-
-    useEffect(() => {
-        if (!user?.id) return;
-        void submitPassportActivation(user.id);
-    }, [user?.id]);
+    }, [isLoggedIn, profile, refreshPoints, user]);
 
     useEffect(() => {
         let isActive = true;
@@ -364,7 +318,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
         setProfileCenterSyncStatus({
             tone: 'syncing',
-            message: '正在寫回 shared profiles...',
+            message: '正在保存會員資料...',
         });
 
         const timer = window.setTimeout(() => {
@@ -444,7 +398,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
                     // GA4: passport_checkin 實體門市打卡
                     if (typeof window !== 'undefined' && window.gtag) {
-                        window.gtag('event', 'passport_checkin', { location: stamp.name });
+                        window.gtag('event', 'passport_checkin', { site_id: 'passport', checkin_type: 'store_gps', location: stamp.name });
                     }
                 } else {
                     const message = `你距離月島約 ${Math.round(dist)} 公尺，需進入 ${stamp.location!.radius} 公尺內才能解鎖。${precisionHint}`;
@@ -514,77 +468,23 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         profile?.displayName ||
         '月島旅人';
     const passportHolder = profileCenterDraft.displayName.trim() || fallbackPassportHolder;
-    const passportMode = user
-        ? walletIsCurrent && wallet.source === 'economy_v2'
-            ? '正式帳本'
-            : walletIsCurrent && wallet.source === 'legacy_remote'
-                ? '相容帳本'
-                : '同步待確認'
-        : '訪客模式';
-    const checkinEnabled = Boolean(user?.id)
-        && walletIsCurrent
-        && wallet.source === 'economy_v2';
+    const passportMode = user ? '已啟用' : '訪客模式';
     const nextRewardTier =
         REWARD_TIERS.find((reward) => !redeemedRewards.includes(reward.id)) || null;
     const handleOpenCheckin = () => {
-        if (!user?.id) {
-            void signInWithGoogle(window.location.href);
-            return;
-        }
-        if (!checkinEnabled) {
-            return;
-        }
         setShowCheckinModal(true);
         trackEvent('checkin_card_tapped', { source: activeTab });
     };
     return (
-        <div className="fixed inset-0 z-50 bg-brand-bg md:bg-black/20 md:flex md:items-center md:justify-center overflow-hidden">
-            <div className="flex flex-col w-full h-full md:max-w-md md:h-[90vh] md:rounded-[40px] bg-brand-bg shadow-2xl relative overflow-hidden animate-slide-up">
-
-                {/* ─── Hero Header ─── */}
-                <div className="bg-brand-black px-5 pb-4 pt-7 shadow-lg relative overflow-hidden shrink-0">
-                    <div className="relative z-10">
-                        <button
-                            onClick={onClose}
-                            className="absolute right-0 top-0 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors"
-                        >
-                            <X size={20} />
-                        </button>
-
-                        <div className="flex items-center gap-3 pr-10">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-brand-lime shadow-[0_0_18px_rgba(212,255,0,0.25)]">
-                                <Trophy size={22} className="text-brand-black" />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[10px] font-black uppercase tracking-[0.26em] text-white/40">
-                                    Passport No. {passportCoverNumber}
-                                </p>
-                                <h1 className="mt-1 truncate text-lg font-black tracking-tight text-white">
-                                    Kiwimu 月島護照
-                                </h1>
-                                <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-brand-lime">
-                                        <ShieldCheck size={11} />
-                                        Lv.{userLevel}
-                                    </span>
-                                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-white/65">
-                                        {passportMode}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ─── Content Tabs ─── */}
-                <div className="flex-1 overflow-y-auto px-5 py-5 scrollbar-hide">
-                    {/* Tab Navigation */}
-                    <KiwimuTabs
-                        tabs={PASSPORT_TABS}
-                        activeTab={activeTab}
-                        onChange={setActiveTab}
-                    />
-
+        <div className="member-center">
+            <div className="member-shell">
+                <header className="member-header">
+                    <div><p className="member-eyebrow">KIWIMU PASSPORT</p><h1>月島・會員中心</h1></div>
+                    <button type="button" className="member-back" onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />月島首頁</button>
+                </header>
+                <div className="member-content">
+                    <KiwimuTabs tabs={PASSPORT_TABS} activeTab={activeTab} onChange={setActiveTab} />
+                    {activeTab === 'rewards' && <div className="member-section-heading"><div><p className="member-eyebrow">STAMP REWARDS</p><h2>集章獎勵說明</h2></div><button type="button" className="member-link" onClick={() => setActiveTab('hub')}>回會員首頁<ArrowLeft size={16} aria-hidden="true" /></button></div>}
                     {locationError && (
                         <div className="mb-6 p-4 bg-red-50 border-2 border-red-200 rounded-2xl animate-shake flex items-start gap-3">
                             <MapPin size={20} className="text-red-500 shrink-0" />
@@ -592,25 +492,20 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                         </div>
                     )}
 
-                    {user && !wallet.available && (
-                        <div className="mb-6 rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 text-xs font-semibold leading-6 text-amber-800">
-                            正式點數帳本目前無法確認，因此沒有採用 localStorage 餘額。請稍後重新整理再試。
-                        </div>
-                    )}
-
-                    {!user && (
+                    {!user && activeTab === 'rewards' && (
                         <KiwimuPanel className="mb-6" padded={false}>
                             <div className="flex flex-col items-center gap-3 p-4 text-center">
-                            <ShieldCheck size={24} className="text-brand-lime-dark" />
+                            <ShieldCheck size={24} className="text-brand-green" />
                             <div>
-                                <h3 className="text-sm font-black text-brand-black uppercase">保存你的探險紀錄</h3>
-                                <p className="text-[10px] text-gray-500 font-bold mt-1">登入以永久保存印章與積分，並在所有宇宙服務中同步。</p>
+                                <h3 className="text-sm font-black text-brand-black uppercase">登入後查看會員紀錄</h3>
+                                <p className="text-[12px] text-gray-500 font-bold mt-1">登入後可查看會員資料與訂單；探索印章先保留在此裝置，實體獎勵兌換尚未開放。</p>
                             </div>
                             <button
+                                disabled={authLoading}
                                 onClick={() => void signInWithGoogle()}
-                                className="w-full py-2.5 bg-brand-lime text-brand-black rounded-xl text-xs font-black uppercase tracking-wider border-2 border-brand-black shadow-[2px_2px_0px_black] active:translate-y-[2px] active:shadow-none transition-all"
+                                className="w-full py-2.5 bg-brand-black text-brand-bg rounded-xl text-xs font-black uppercase tracking-wider border-2 border-brand-black hover:bg-brand-green transition-colors disabled:opacity-65"
                             >
-                                登入 Google 帳號快速綁定
+                                {authLoading ? '確認登入狀態中…' : '使用 Google 登入'}
                             </button>
                             </div>
                         </KiwimuPanel>
@@ -619,16 +514,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                     {activeTab === 'journey' && (
                         <div className="space-y-4">
                             {/* ─── Daily Check-in (prominent placement) ─── */}
-                            <CheckinCard
-                                onOpen={handleOpenCheckin}
-                                canCheckin={checkinState.canCheckin}
-                                streak={checkinState.streakCount}
-                                requiresLogin={!user}
-                                disabled={Boolean(user) && !checkinEnabled}
-                                disabledMessage={wallet.source === 'legacy_remote'
-                                    ? '正式簽到尚未開放；相容餘額維持只讀'
-                                    : '正式帳本暫時無法確認'}
-                            />
+                            {user ? <CheckinCard onOpen={handleOpenCheckin} /> : <div className="member-guest-checkin"><CalendarDays size={19} aria-hidden="true" /><span>登入會員後，可開啟每日簽到。</span><button type="button" className="member-link" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? '確認中…' : 'Google 登入'}<ArrowRight size={15} aria-hidden="true" /></button></div>}
 
                             {gpsDebug && (
                                 <KiwimuPanel
@@ -636,10 +522,10 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                     header={
                                         <div className="flex items-center justify-between gap-3 border-b-2 border-brand-black bg-brand-gray/10 px-4 py-3">
                                         <div>
-                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">定位記錄</p>
+                                            <p className="text-[12px] font-black uppercase tracking-[0.2em] text-gray-600">定位記錄</p>
                                             <h3 className="text-sm font-black text-brand-black">{gpsDebug.stampName}</h3>
                                         </div>
-                                        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${GPS_STATUS_STYLE[gpsDebug.status]}`}>
+                                        <span className={`rounded-full border px-2.5 py-1 text-[12px] font-black uppercase tracking-wider ${GPS_STATUS_STYLE[gpsDebug.status]}`}>
                                             {GPS_STATUS_LABEL[gpsDebug.status]}
                                         </span>
                                         </div>
@@ -649,15 +535,15 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                     <div className="space-y-3 p-4">
                                         <p className="text-xs font-medium leading-relaxed text-gray-600">{gpsDebug.message}</p>
 
-                                        <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                        <div className="grid grid-cols-2 gap-2 text-[12px]">
                                             {typeof gpsDebug.distanceMeters === 'number' && (
                                                 <div className="rounded-xl bg-brand-gray/10 px-3 py-2">
-                                                    <p className="font-bold uppercase tracking-wider text-gray-400">距離月島</p>
+                                                    <p className="font-bold uppercase tracking-wider text-gray-600">距離月島</p>
                                                     <p className="mt-1 font-semibold text-brand-black/80">{Math.round(gpsDebug.distanceMeters)} m</p>
                                                 </div>
                                             )}
                                             <div className="rounded-xl bg-brand-gray/10 px-3 py-2">
-                                                <p className="font-bold uppercase tracking-wider text-gray-400">需進入範圍</p>
+                                                <p className="font-bold uppercase tracking-wider text-gray-600">需進入範圍</p>
                                                 <p className="mt-1 font-semibold text-brand-black/80">{gpsDebug.allowedRadiusMeters} m 內</p>
                                             </div>
                                         </div>
@@ -666,7 +552,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                             <div className="flex flex-wrap gap-2">
                                                 <button
                                                     onClick={() => window.open(LINKS.NAVIGATION, '_blank')}
-                                                    className="inline-flex items-center gap-2 rounded-full border border-brand-black bg-brand-lime px-3 py-2 text-[11px] font-black uppercase tracking-wider text-brand-black shadow-[2px_2px_0px_black] transition-all hover:bg-white"
+                                                    className="inline-flex items-center gap-2 rounded-full border border-brand-black bg-brand-black px-3 py-2 text-[12px] font-black uppercase tracking-wider text-brand-bg transition-colors hover:bg-brand-green"
                                                 >
                                                     導航前往月島
                                                     <ExternalLink size={12} />
@@ -679,6 +565,8 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
                             {/* ─── Stamp Journey ─── */}
                             <BadgeJourney
+                                mode={journeyMode}
+                                onModeChange={goToJourney}
                                 onStampUnlocked={handleStampUnlocked}
                                 onGpsCheckin={handleGpsCheckin}
                                 isCheckingLocation={isCheckingLocation}
@@ -692,7 +580,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                         <div className="space-y-4">
                             <KiwimuSectionIntro eyebrow="Stamp Milestones">
                                 <p>
-                                    這裡是「集章里程碑獎勵」。完成探索任務累積印章後，可解鎖一次性的護照成就獎勵。
+                                    查看集章里程碑。實體獎勵兌換尚未開放；集滿章數不代表已領取。
                                 </p>
                             </KiwimuSectionIntro>
                             {REWARD_TIERS.map((reward) => {
@@ -705,42 +593,29 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                         requiredStamps={reward.requiredStamps}
                                         isUnlocked={isUnlocked}
                                         isRedeemed={isRedeemed}
-                                        onRedeem={
-                                            isUnlocked && !isRedeemed
-                                                ? () => {
-                                                      markRewardRedeemed(reward.id);
-                                                      setRedeemedRewards([...redeemedRewards, reward.id]);
-                                                      trackEvent('reward_redeemed', { reward_id: reward.id });
-                                                  }
-                                                : undefined
-                                        }
                                     />
                                 );
                             })}
-                            <div className="border-t-2 border-brand-black/10 pt-5">
-                                <RewardShop currentPoints={points} />
-                            </div>
                         </div>
                     )}
 
                     {activeTab === 'hub' && (
                         <div className="space-y-4">
-                            <KiwimuUniverseNav surface="passport_home" />
+
                             <PassportHomeDashboard
                                 displayName={passportHolder}
                                 passportCoverNumber={passportCoverNumber}
                                 passportMode={passportMode}
                                 userLevel={userLevel}
-                                points={points}
+                                points={user?.id ? (wallet?.owner === user.id ? wallet.balance : null) : points}
                                 unlockedCount={unlockedCount}
                                 visitedSiteCount={hubProfileSnapshot.visitedSiteCount}
                                 visitedSiteTotal={PUBLIC_MOONMOON_SITES.length}
                                 mbtiType={hubProfileSnapshot.mbtiType}
-                                hasIdentity={Boolean(user || profile)}
+                                hasIdentity={Boolean(user?.id)}
                                 userId={user?.id ?? null}
-                                checkinEnabled={checkinEnabled}
-                                canCheckin={checkinState.canCheckin}
-                                checkinStreak={checkinState.streakCount}
+                                canCheckin={canDailyCheckin}
+                                checkinStreak={checkinStreak}
                                 nextReward={
                                     nextRewardTier
                                         ? {
@@ -755,17 +630,18 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                         : null
                                 }
                                 onOpenCheckin={handleOpenCheckin}
-                                onGoJourney={() => setActiveTab('journey')}
+                                onGoJourney={goToJourney}
                                 onGoRewards={() => setActiveTab('rewards')}
                                 onLogin={signInWithGoogle}
+                                authLoading={authLoading}
                             />
-                            <div className="space-y-3 pt-1">
-                                <div className="px-1">
-                                    <p className="text-[10px] font-black uppercase tracking-[0.24em] text-brand-black/35">
-                                        Extension Records
-                                    </p>
-                                    <h2 className="mt-1 text-sm font-black text-brand-black">身份資料與宇宙足跡</h2>
-                                </div>
+                            {(user || profile) && (profileCenterSyncStatus.tone === 'warning' || profileCenterSyncStatus.tone === 'error') && (
+                                <p role={profileCenterSyncStatus.tone === 'error' ? 'alert' : 'status'} className={`member-sync-message ${profileCenterSyncStatus.tone === 'error' ? 'is-error' : ''}`}>{profileCenterSyncStatus.message}</p>
+                            )}
+                            <details className="member-disclosure member-settings">
+                                <summary><span className="member-summary-title"><Settings size={20} aria-hidden="true" />帳號設定與探索紀錄</span><span className="member-summary-meta" role="status">{{ idle: '確認中', syncing: '保存中', success: '已同步', warning: '僅此裝置', error: '未保存' }[profileCenterSyncStatus.tone]}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+                                <div className="member-settings-content">
+                                {user && <div className="member-account-actions"><p>目前使用 Google 會員帳號。</p><button type="button" className="member-button" disabled={signingOut} onClick={async () => { setSigningOut(true); try { await signOut(); } finally { setSigningOut(false); } }}><LogOut size={16} aria-hidden="true" />{signingOut ? '登出中…' : '登出這個帳號'}</button></div>}
                                 <ProfileCenter
                                     draft={profileCenterDraft}
                                     mbtiType={hubProfileSnapshot.mbtiType}
@@ -774,10 +650,12 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                     syncStatus={profileCenterSyncStatus}
                                     onChange={setProfileCenterDraft}
                                 />
+                                {user && <ActivityHistory key={user.id} account={user.id} />}
                                 <MemberHub
                                     onProfileSnapshotChange={handleHubProfileSnapshotChange}
                                 />
-                            </div>
+                                </div>
+                            </details>
                         </div>
                     )}
 
@@ -787,53 +665,9 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                 {showCheckinModal && (
                     <CheckinModal
                         onClose={() => setShowCheckinModal(false)}
-                        canCheckin={checkinState.canCheckin}
-                        streak={checkinState.streakCount}
-                        checkedTaipeiDates={checkinState.checkedTaipeiDates}
-                        onCheckin={async () => {
-                            const requestedOwnerKey = activeWalletOwnerKey;
-                            const result = await performPassportCheckin(
-                                { authUserId: user?.id || null },
-                                {
-                                    source: wallet.source,
-                                    balance: wallet.balance,
-                                    ownerKey: wallet.ownerKey,
-                                }
-                            );
-                            if (walletOwnerKeyRef.current !== requestedOwnerKey) {
-                                return {
-                                    ok: false,
-                                    code: 'UNAVAILABLE' as const,
-                                    source: 'unavailable' as const,
-                                    pointsAwarded: 0,
-                                    balance: null,
-                                    ownerKey: walletOwnerKeyRef.current,
-                                    error: 'Wallet identity changed while check-in was pending',
-                                };
-                            }
-                            return result;
-                        }}
-                        onCheckinComplete={(result) => {
-                            if (result.ownerKey !== walletOwnerKeyRef.current) {
-                                return;
-                            }
-                            if (
-                                result.ok
-                                || result.code === 'ALREADY_PROCESSED'
-                                || result.code === 'LIMIT_REACHED'
-                            ) {
-                                setConfirmedCheckinTaipeiDay(getTaipeiDay(new Date()));
-                            }
-                            if (typeof result.balance === 'number') {
-                                setWallet((current) => ({
-                                    ...current,
-                                    available: true,
-                                    source: result.source === 'unavailable' ? current.source : result.source,
-                                    balance: result.balance ?? current.balance,
-                                    code: result.code,
-                                }));
-                            }
-                            void refreshWallet();
+                        onCheckinComplete={(balance) => {
+                            setPoints(balance);
+                            void refreshPoints();
                         }}
                     />
                 )}

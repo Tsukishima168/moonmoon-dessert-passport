@@ -1,183 +1,195 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, RefreshCw, TicketCheck, X } from 'lucide-react';
-import type { RedeemableItem } from '../types';
+/**
+ * RewardShop.tsx — 兌換商城 MVP
+ * W2-8 | Kiwimu PWA 遊戲化留存系統
+ * Created: 2026-02-26 by Antigravity
+ *
+ * 功能：
+ * - 顯示全站可兌換商品（數位 + 線下）
+ * - 兌換流程：確認 → 伺服器扣點 → 顯示兌換碼/引導
+ *
+ * 點數規則（2026-10-04 Penso 決定「兌換頁改顯示伺服器點數」）：
+ * - 「可兌換點數」= 伺服器 profiles.points（RPC redeem_reward_item 扣的就是這一本帳）。
+ *   讀取來源 getServerPointsBalance；兌換成功後直接採用 RPC 回傳的 balance。
+ * - 本機 localStorage 的點數只是「遊戲積分（不可兌換）」，僅在有值時以小字參考顯示，
+ *   絕不拿來判斷能不能兌換（否則會出現畫面說夠、伺服器說「積分不足」）。
+ * - 未登入（訪客）不顯示可兌換點數，改引導 Google 登入。
+ *
+ * 注意：目前 PassportScreen 沒有掛載本元件（2026-05-12 起 shop 分頁對外隱藏），
+ * 重新開放時直接掛上即可，不需再改點數邏輯。
+ */
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    getMyRewardRedemptions,
-    getRewardCatalog,
-    redeemRewardItem,
-    rotateRewardRedemptionProof,
-    type RewardRedemptionSummary,
-} from '../src/api/rewards';
+    X,
+    CircleAlert,
+} from 'lucide-react';
+import { getPassportPointsBalance, recordServerRewardRedemption } from '../passportUtils';
+import { REDEEMABLE_ITEMS } from '../constants';
+import { RedeemableItem } from '../types';
+import { redeemRewardItem, type RewardRedemption } from '../src/api/rewards';
+import { getServerPointsBalance } from '../src/api/points';
 import { useSupabaseAuth } from '../src/contexts/SupabaseAuthContext';
-import { KiwimuRewardBalanceCard } from './kiwimu/KiwimuRewardBalanceCard';
+import { KiwimuRewardBalanceCard, type RewardBalanceStatus } from './kiwimu/KiwimuRewardBalanceCard';
 import { KiwimuRewardCard } from './kiwimu/KiwimuRewardCard';
 import { KiwimuRewardConfirmDialog } from './kiwimu/KiwimuRewardConfirmDialog';
 import { KiwimuRewardSuccessDialog } from './kiwimu/KiwimuRewardSuccessDialog';
 
+// ─── 型別 ──────────────────────────────────────────────────
+
 interface RewardShopProps {
     onClose?: () => void;
-    currentPoints?: number;
 }
 
-interface VisibleCredential {
-    credential: string;
-    expiresAt: string;
+// ─── 確認彈窗 ────────────────────────────────────────────
+
+interface ConfirmDialogProps {
+    reward: RedeemableItem;
+    onConfirm: () => void;
+    onCancel: () => void;
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-    AUTH_REQUIRED: '請先登入 Passport 後再兌換。',
-    NOT_ELIGIBLE: '這筆兌換目前不符合資格。',
-    LIMIT_REACHED: '你已達到這項福利的本期兌換上限。',
-    INSUFFICIENT_POINTS: '積分不足，無法兌換此福利。',
-    OUT_OF_STOCK: '這項福利目前已兌換完畢。',
-    EXPIRED: '這張兌換憑證已過期。',
-    ALREADY_PROCESSED: '這筆操作已完成；請從有效憑證重新顯示核銷碼。',
-    INVALID_PROOF: '兌換憑證格式不正確。',
-    ROLLOUT_DISABLED: '正式兌換功能尚未對此帳號開放。',
-    UNAVAILABLE: '兌換服務暫時無法確認，未扣除任何正式點數。',
+
+// ─── 兌換成功彈窗 ─────────────────────────────────────────
+
+interface SuccessDialogProps {
+    reward: RedeemableItem;
+    onClose: () => void;
+}
+
+
+// ─── 主元件 ────────────────────────────────────────────────
+
+const RewardShop: React.FC<RewardShopProps> = (props) => {
+    const { user } = useSupabaseAuth();
+    return <AccountRewards key={user?.id ?? 'guest'} {...props} />;
 };
 
-function errorMessage(error: Error | null): string {
-    return ERROR_MESSAGES[error?.message || 'UNAVAILABLE'] || ERROR_MESSAGES.UNAVAILABLE;
-}
-
-const RewardShop: React.FC<RewardShopProps> = ({ onClose, currentPoints = 0 }) => {
-    const { user } = useSupabaseAuth();
-    const [userPoints, setUserPoints] = useState(currentPoints);
-    const [catalog, setCatalog] = useState<RedeemableItem[]>([]);
-    const [redemptions, setRedemptions] = useState<RewardRedemptionSummary[]>([]);
-    const [redemptionsOwnerId, setRedemptionsOwnerId] = useState<string | null>(null);
-    const currentUserIdRef = useRef<string | null>(user?.id ?? null);
-    currentUserIdRef.current = user?.id ?? null;
-    const [catalogLoading, setCatalogLoading] = useState(true);
+const AccountRewards: React.FC<RewardShopProps> = ({ onClose }) => {
+    const { user, loading: authLoading, signInWithGoogle } = useSupabaseAuth();
+    const userId = user?.id ?? null;
+    // 可兌換點數 = 伺服器餘額（null = 還沒讀到／讀取失敗／訪客）
+    const [serverPoints, setServerPoints] = useState<number | null>(null);
+    const [serverLoadFailed, setServerLoadFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+    // 遊戲積分 = 本機 localStorage，僅供參考、不可兌換
+    const [gamePoints, setGamePoints] = useState(() => getPassportPointsBalance());
     const [pendingReward, setPendingReward] = useState<RedeemableItem | null>(null);
     const [successReward, setSuccessReward] = useState<RedeemableItem | null>(null);
-    const [visibleCredential, setVisibleCredential] = useState<VisibleCredential | null>(null);
+    const [successRedemption, setSuccessRedemption] = useState<RewardRedemption | null>(null);
     const [redeeming, setRedeeming] = useState(false);
-    const [rotatingId, setRotatingId] = useState<string | null>(null);
-    const [errorMessageText, setErrorMessageText] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [filter, setFilter] = useState<'all' | 'drink' | 'dessert' | 'merch'>('all');
 
+    // 讀伺服器餘額：登入後、換帳號、按「重試」、兌換失敗後都會重讀
     useEffect(() => {
-        setUserPoints(currentPoints);
-    }, [currentPoints]);
-
-    const refreshRedemptions = useCallback(async () => {
-        const ownerId = user?.id ?? null;
-        if (!ownerId) {
-            setRedemptions([]);
-            setRedemptionsOwnerId(null);
+        if (!userId) {
+            setServerPoints(null);
+            setServerLoadFailed(false);
             return;
         }
 
-        const result = await getMyRewardRedemptions();
-        if (currentUserIdRef.current !== ownerId) return;
-        if (result.error || !result.data) {
-            setErrorMessageText(errorMessage(result.error));
-            return;
-        }
-        setRedemptions(result.data);
-        setRedemptionsOwnerId(ownerId);
-    }, [user?.id]);
-
-    useEffect(() => {
         let active = true;
-        setCatalogLoading(true);
-
-        void getRewardCatalog().then((result) => {
+        setServerPoints(null);
+        setServerLoadFailed(false);
+        void getServerPointsBalance(userId).then((balance) => {
             if (!active) return;
-            setCatalogLoading(false);
-            if (result.error || !result.data) {
-                setCatalog([]);
-                setErrorMessageText(errorMessage(result.error));
+            if (balance === null) {
+                setServerLoadFailed(true);
                 return;
             }
-            setCatalog(result.data);
+            setServerPoints(balance);
         });
 
-        void refreshRedemptions();
         return () => {
             active = false;
         };
-    }, [refreshRedemptions]);
+    }, [userId, reloadKey]);
 
-    const activeRedemptions = useMemo(
-        () => redemptionsOwnerId === (user?.id ?? null)
-            ? redemptions.filter((redemption) => (
-                redemption.status === 'issued' && Date.parse(redemption.expiresAt) > Date.now()
-            ))
-            : [],
-        [redemptions, redemptionsOwnerId, user?.id],
-    );
+    // 本機點數事件只更新「遊戲積分」，絕不動可兌換點數
+    useEffect(() => {
+        const handler = () => {
+            setGamePoints(getPassportPointsBalance());
+            setReloadKey((value) => value + 1);
+        };
 
-    const filteredRewards = useMemo(
-        () => catalog.filter((reward) => filter === 'all' || reward.category === filter),
-        [catalog, filter],
-    );
+        document.addEventListener('passport-points-updated', handler);
+        return () => document.removeEventListener('passport-points-updated', handler);
+    }, []);
+
+    const balanceStatus: RewardBalanceStatus = useMemo(() => {
+        if (authLoading) return 'loading';
+        if (!userId) return 'guest';
+        if (serverLoadFailed) return 'error';
+        return serverPoints === null ? 'loading' : 'ready';
+    }, [authLoading, userId, serverLoadFailed, serverPoints]);
+
+    const handleLogin = useCallback(() => {
+        void signInWithGoogle();
+    }, [signInWithGoogle]);
+
+    const handleRedeemClick = useCallback((reward: RedeemableItem) => {
+        setErrorMessage(null);
+        // 訪客：實體福利必須綁定 Google 帳號，直接帶去登入
+        if (!userId) {
+            handleLogin();
+            return;
+        }
+        setPendingReward(reward);
+    }, [handleLogin, userId]);
 
     const handleConfirm = useCallback(async () => {
-        if (!pendingReward || redeeming) return;
-        if (!user?.id) {
-            setErrorMessageText('請先登入 Passport 後再兌換，避免點數與兌換紀錄不同步。');
+        if (!pendingReward || redeeming || balanceStatus !== 'ready' ||
+            serverPoints === null || serverPoints < pendingReward.pointsCost) return;
+
+        if (!userId) {
+            setErrorMessage('請先登入 Passport 後再兌換，避免點數與兌換紀錄不同步。');
             setPendingReward(null);
             return;
         }
 
         setRedeeming(true);
-        setErrorMessageText(null);
-        const result = await redeemRewardItem({ rewardId: pendingReward.id });
+        setErrorMessage(null);
 
-        if (result.error || !result.data) {
-            setErrorMessageText(errorMessage(result.error));
+        const { data, error } = await redeemRewardItem({
+            rewardId: pendingReward.id,
+            expectedPointsCost: pendingReward.pointsCost,
+        });
+
+        if (error || !data) {
+            const msgMap: Record<string, string> = {
+                auth_required: '請先登入 Passport 後再兌換。',
+                profile_not_found: '找不到會員資料，請重新登入後再試。',
+                reward_unavailable: '此福利目前無法兌換。',
+                reward_price_changed: '兌換點數已更新，請重新整理後再試。',
+                insufficient_points: '可兌換點數不足，無法兌換此福利。每日簽到可累積可兌換點數。',
+            };
+            setErrorMessage(Object.hasOwn(msgMap, error?.message || '') ? msgMap[error?.message || ''] : '兌換未完成，請稍後再試；若持續發生，請聯繫月島協助。');
             setRedeeming(false);
             setPendingReward(null);
+            // 餘額或價格與伺服器對不上時，重讀伺服器餘額，畫面才不會停在過期的數字
+            if (error?.message === 'insufficient_points' || error?.message === 'reward_price_changed') {
+                setReloadKey((key) => key + 1);
+            }
             return;
         }
 
-        setUserPoints(result.data.balance);
+        // 兌換成功：可兌換點數直接採用 RPC 回傳的伺服器餘額；本機遊戲積分不動
+        recordServerRewardRedemption(pendingReward.id);
+        setServerPoints(data.balance);
+        setServerLoadFailed(false);
         setSuccessReward(pendingReward);
-        setVisibleCredential({
-            credential: result.data.credential,
-            expiresAt: result.data.expiresAt,
-        });
+        setSuccessRedemption(data.redemption);
         setRedeeming(false);
         setPendingReward(null);
-        document.dispatchEvent(new Event('economy-wallet-updated'));
-        void refreshRedemptions();
-    }, [pendingReward, redeeming, refreshRedemptions, user?.id]);
+    }, [pendingReward, redeeming, userId, balanceStatus, serverPoints]);
 
-    const handleShowCredential = useCallback(async (redemption: RewardRedemptionSummary) => {
-        if (rotatingId) return;
-        setRotatingId(redemption.id);
-        setErrorMessageText(null);
-        const result = await rotateRewardRedemptionProof(redemption.id);
-        setRotatingId(null);
-
-        if (result.error || !result.data) {
-            setErrorMessageText(errorMessage(result.error));
-            void refreshRedemptions();
-            return;
-        }
-
-        setSuccessReward(
-            catalog.find((reward) => reward.id === redemption.rewardId) || {
-                id: redemption.rewardId,
-                name: redemption.rewardName,
-                description: '已由伺服器保留的會員兌換項目',
-                pointsCost: redemption.pointsCost,
-                category: redemption.rewardCategory,
-                available: true,
-                redemptionMethod: 'show-screen',
-            },
-        );
-        setVisibleCredential({
-            credential: result.data.credential,
-            expiresAt: result.data.expiresAt,
-        });
-    }, [catalog, refreshRedemptions, rotatingId]);
+    const filteredRewards = REDEEMABLE_ITEMS.filter(r =>
+        filter === 'all' ? true : r.category === filter
+    );
 
     return (
         <>
+            {/* 確認彈窗 */}
             {pendingReward && (
                 <KiwimuRewardConfirmDialog
                     rewardName={pendingReward.name}
@@ -190,50 +202,49 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose, currentPoints = 0 }) =
                 />
             )}
 
-            {successReward && visibleCredential && (
+            {/* 成功彈窗 */}
+            {successReward && (
                 <KiwimuRewardSuccessDialog
                     rewardName={successReward.name}
                     category={successReward.category}
-                    redemptionCredential={visibleCredential.credential}
-                    expiresAt={visibleCredential.expiresAt}
-                    balance={userPoints}
+                    redemptionCode={successRedemption?.redemption_code}
+                    expiresAt={successRedemption?.expires_at}
+                    balance={serverPoints ?? undefined}
                     onClose={() => {
                         setSuccessReward(null);
-                        setVisibleCredential(null);
+                        setSuccessRedemption(null);
                     }}
                 />
             )}
 
-            <div className="mx-auto max-w-[480px] px-4 pb-8">
-                <div className="mb-5 flex items-center justify-between">
+            {/* 主要介面 */}
+            <div className="px-4 pb-8 max-w-[480px] mx-auto">
+                {/* 標題列 */}
+                <div className="flex items-center justify-between mb-5">
                     <div>
-                        <h2 className="text-xl font-black text-brand-black">點數兌換</h2>
-                        <p className="mt-1 text-[13px] font-medium text-brand-black/60">
-                            價格、供應與資格皆由正式伺服器目錄決定
-                        </p>
+                        <h2 className="text-xl font-black text-brand-black">會員福利</h2>
+                        <p className="mt-1 text-[13px] text-brand-black/60 font-medium">使用可兌換點數兌換甜點與專屬福利</p>
                     </div>
                     {onClose && (
                         <button
-                            type="button"
                             onClick={onClose}
-                            className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200"
-                            aria-label="關閉點數兌換"
+                            className="w-9 h-9 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center hover:bg-gray-200 transition-colors"
                         >
                             <X size={18} />
                         </button>
                     )}
                 </div>
 
-                {errorMessageText && (
-                    <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-red-700">
-                        <CircleAlert size={18} className="mt-0.5 shrink-0" />
-                        <div className="flex-1 text-[13px] font-semibold leading-relaxed">
-                            {errorMessageText}
+                {errorMessage && (
+                    <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 text-red-700 px-3.5 py-3">
+                        <CircleAlert size={18} className="shrink-0 mt-0.5" />
+                        <div className="flex-1 text-[13px] leading-relaxed font-semibold">
+                            {errorMessage}
                         </div>
                         <button
                             type="button"
-                            onClick={() => setErrorMessageText(null)}
-                            className="flex items-center justify-center border-none bg-transparent p-0 text-red-700"
+                            onClick={() => setErrorMessage(null)}
+                            className="text-red-700 p-0 bg-transparent border-none cursor-pointer flex items-center justify-center"
                             aria-label="關閉錯誤訊息"
                         >
                             <X size={16} />
@@ -241,87 +252,54 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose, currentPoints = 0 }) =
                     </div>
                 )}
 
-                <KiwimuRewardBalanceCard points={userPoints} />
+                {/* 可兌換點數（伺服器）＋ 遊戲積分（本機、不可兌換） */}
+                <KiwimuRewardBalanceCard
+                    points={serverPoints}
+                    status={balanceStatus}
+                    gamePoints={gamePoints}
+                    onLogin={handleLogin}
+                    onRetry={() => setReloadKey((key) => key + 1)}
+                />
 
-                {activeRedemptions.length > 0 && (
-                    <section className="mb-5 rounded-2xl border-2 border-brand-black bg-white p-4 shadow-[3px_3px_0px_black]">
-                        <div className="mb-3 flex items-center gap-2">
-                            <TicketCheck size={18} className="text-brand-black" />
-                            <h3 className="text-sm font-black text-brand-black">我的有效核銷憑證</h3>
-                        </div>
-                        <div className="space-y-2">
-                            {activeRedemptions.map((redemption) => (
-                                <div
-                                    key={redemption.id}
-                                    className="flex items-center justify-between gap-3 rounded-xl bg-brand-gray/10 px-3 py-3"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-bold text-brand-black">
-                                            {redemption.rewardName}
-                                        </p>
-                                        <p className="mt-1 text-[11px] font-semibold text-brand-black/45">
-                                            有效至 {new Date(redemption.expiresAt).toLocaleDateString('zh-TW')}
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleShowCredential(redemption)}
-                                        disabled={rotatingId !== null}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-brand-black bg-brand-lime px-3 py-2 text-xs font-black text-brand-black disabled:opacity-50"
-                                    >
-                                        <RefreshCw size={13} className={rotatingId === redemption.id ? 'animate-spin' : ''} />
-                                        顯示
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                <div className="mb-5 flex gap-2">
-                    {(['all', 'drink', 'dessert', 'merch'] as const).map((type) => (
+                {/* 篩選器 */}
+                <div className="flex gap-2 mb-5">
+                    {(['all', 'drink', 'dessert', 'merch'] as const).map(type => (
                         <button
                             key={type}
-                            type="button"
                             onClick={() => setFilter(type)}
-                            className={`flex-1 rounded-xl border-2 py-2 text-[13px] transition-all ${
+                            className={`flex-1 py-2 rounded-xl border-2 text-[13px] cursor-pointer transition-all ${
                                 filter === type
-                                    ? 'border-brand-black bg-brand-lime font-bold text-brand-black'
+                                    ? 'border-brand-black bg-brand-gold font-bold text-brand-black'
                                     : 'border-gray-200 bg-white font-medium text-gray-400 hover:border-gray-300'
                             }`}
                         >
-                            {type === 'all' ? '全部' : type === 'drink' ? '飲品' : type === 'dessert' ? '甜點' : '周邊'}
+                            {type === 'all'
+                                ? '全部'
+                                : type === 'drink'
+                                    ? '飲品'
+                                    : type === 'dessert'
+                                        ? '甜點'
+                                        : '周邊'}
                         </button>
                     ))}
                 </div>
 
-                {catalogLoading ? (
-                    <div className="rounded-2xl border-2 border-dashed border-brand-black/20 bg-white/70 px-4 py-8 text-center text-sm font-bold text-brand-black/45">
-                        正在讀取正式兌換目錄…
-                    </div>
-                ) : filteredRewards.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-3">
-                        {filteredRewards.map((reward) => (
-                            <KiwimuRewardCard
-                                key={reward.id}
-                                reward={reward}
-                                userPoints={userPoints}
-                                onRedeem={(selected) => {
-                                    setErrorMessageText(null);
-                                    setPendingReward(selected);
-                                }}
-                            />
-                        ))}
-                    </div>
-                ) : (
-                    <div className="rounded-2xl border-2 border-dashed border-brand-black/20 bg-white/70 px-4 py-8 text-center text-sm font-bold text-brand-black/45">
-                        目前沒有可兌換的正式品項。
-                    </div>
-                )}
+                {/* 商品列表 */}
+                <div className="grid grid-cols-2 gap-3">
+                    {filteredRewards.map(reward => (
+                        <KiwimuRewardCard
+                            key={reward.id}
+                            reward={reward}
+                            userPoints={serverPoints}
+                            status={balanceStatus}
+                            onRedeem={handleRedeemClick}
+                        />
+                    ))}
+                </div>
 
-                <p className="mt-6 text-center text-xs leading-relaxed text-gray-400">
-                    兌換由伺服器同時完成扣點、庫存保留與憑證建立。<br />
-                    請在店員面前出示完整核銷憑證。
+                {/* 說明文字 */}
+                <p className="mt-6 text-center text-xs text-gray-400 leading-relaxed">
+                    兌換時請出示此畫面給店員確認。
                 </p>
             </div>
         </>

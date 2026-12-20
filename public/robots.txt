@@ -1,7 +1,8 @@
 # Kiwimu Passport - robots.txt
 # Public discovery policy:
 # - Allow search crawlers and OAI-SearchBot to read the public member entry.
-# - Keep private member, redeem, join, and token/query surfaces out of crawl.
+# - Keep private member, redeem, join, and token/claim surfaces out of crawl.
+# - Tracking params (?from=, utm_*) stay crawlable: canonical points to the clean URL.
 # - Disallow GPTBot for model-training crawl while still allowing ChatGPT Search.
 
 User-agent: OAI-SearchBot
@@ -10,12 +11,17 @@ Allow: /llms.txt
 Disallow: /redeem
 Disallow: /join/
 Disallow: /passport/
-Disallow: /*?*
 Disallow: /*?*token=
 Disallow: /*?*access_token=
 Disallow: /*?*refresh_token=
 Disallow: /*?*id_token=
 Disallow: /*?*code=
+Disallow: /*?*state=
+Disallow: /*?*claim=
+Disallow: /*?*claim_code=
+Disallow: /*?*reward=
+Disallow: /*?*email=
+Disallow: /*?*device_id=
 
 User-agent: GPTBot
 Disallow: /
@@ -26,12 +32,17 @@ Allow: /llms.txt
 Disallow: /redeem
 Disallow: /join/
 Disallow: /passport/
-Disallow: /*?*
 Disallow: /*?*token=
 Disallow: /*?*access_token=
 Disallow: /*?*refresh_token=
 Disallow: /*?*id_token=
 Disallow: /*?*code=
+Disallow: /*?*state=
+Disallow: /*?*claim=
+Disallow: /*?*claim_code=
+Disallow: /*?*reward=
+Disallow: /*?*email=
+Disallow: /*?*device_id=
 
 User-agent: *
 Allow: /
@@ -39,11 +50,16 @@ Allow: /llms.txt
 Disallow: /redeem
 Disallow: /join/
 Disallow: /passport/
-Disallow: /*?*
 Disallow: /*?*token=
 Disallow: /*?*access_token=
 Disallow: /*?*refresh_token=
 Disallow: /*?*id_token=
 Disallow: /*?*code=
+Disallow: /*?*state=
+Disallow: /*?*claim=
+Disallow: /*?*claim_code=
+Disallow: /*?*reward=
+Disallow: /*?*email=
+Disallow: /*?*device_id=
 
 Sitemap: https://passport.kiwimu.com/sitemap.xml

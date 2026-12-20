@@ -1,7 +1,8 @@
-import { PassportState, Achievement, PointTransaction } from './types';
-import { ACHIEVEMENTS, STAMPS } from './constants';
+import { PassportState, Achievement, PointTransaction, RedeemableItem } from './types';
+import { ACHIEVEMENTS, STAMPS, REDEEMABLE_ITEMS } from './constants';
 import { performCheckin, recordPointTransaction } from './src/lib/checkinService';
 import { getCheckinPoints } from './types/gamification-types';
+import { processIncomingPointsSync, stripPointsSyncParams, type IncomingPointsSyncResult } from './src/lib/pointsSyncGuard';
 
 const STORAGE_KEY = 'moonmoon_passport';
 const DEVICE_ID_KEY = 'moonmoon_device_id';
@@ -206,9 +207,7 @@ export function getLocalCheckinStreak(): number {
 }
 
 /**
- * @deprecated Legacy rollback helper only. The live Passport UI must call
- * `performPassportCheckin` from `src/api/economy.ts`; do not restore this as an
- * official balance path.
+ * Performs daily check-in — localStorage 即時 + Supabase 持久化雙寫
  * 
  * @returns check-in result
  */
@@ -241,12 +240,16 @@ export function performDailyCheckin(): DailyCheckinResult {
     });
     safeSetItem(STORAGE_KEY, JSON.stringify(state));
 
-    // GA4 passport_checkin event（即時，不依賴 Supabase）
+    // GA4 passport_checkin：每日簽到只在這裡送一次（即時，不依賴 Supabase）。
+    // 以前 CheckinModal 與 checkinService 也各送一次，同一次簽到被記成 3 次（2026-12-17 追蹤報告）。
     if (typeof window !== 'undefined' && window.gtag) {
         window.gtag('event', 'passport_checkin', {
             site_id: 'passport',
             checkin_type: 'daily',
-            device_id: getDeviceId(),
+            location: 'daily_online',
+            streak_count: streakCount,
+            points_awarded: pointsAwarded,
+            is_bonus_day: isBonusDay,
         });
     }
 
@@ -367,9 +370,7 @@ export function getNextStampInJourney(): typeof STAMPS[number] | null {
 // ─── Points System ───
 
 /**
- * @deprecated Local projection helper retained only for legacy rollback and
- * non-authoritative historical state. Official assets must come from the
- * Economy v2 wallet or the explicitly gated remote compatibility RPC.
+ * Add points to the passport balance（localStorage + Supabase 雙寫）
  * 
  * - localStorage 即時更新（主要 UI 來源）
  * - Supabase point_transactions async 寫入（持久化備份）
@@ -419,6 +420,60 @@ export function getPassportPointsBalance(): number {
 }
 
 /**
+ * Redeem an item from the points store
+ */
+export function redeemItem(itemId: string): { success: boolean; newBalance: number; error?: string } {
+    const item = REDEEMABLE_ITEMS.find(i => i.id === itemId);
+    if (!item) return { success: false, newBalance: getPassportPointsBalance(), error: '找不到此商品' };
+    if (!item.available) return { success: false, newBalance: getPassportPointsBalance(), error: '此商品暫時無法兌換' };
+
+    const state = getPassportState();
+    const currentPoints = state.points || 0;
+
+    if (currentPoints < item.pointsCost) {
+        return { success: false, newBalance: currentPoints, error: '積分不足' };
+    }
+
+    // Deduct points
+    state.points = currentPoints - item.pointsCost;
+    state.lastUpdatedAt = Date.now();
+
+    const tx: PointTransaction = {
+        id: crypto.randomUUID(),
+        type: 'redeem_spend',
+        amount: -item.pointsCost,
+        description: `兌換 ${item.name}`,
+        timestamp: Date.now(),
+    };
+
+    if (!state.pointsHistory) state.pointsHistory = [];
+    state.pointsHistory.push(tx);
+    if (state.pointsHistory.length > 200) {
+        state.pointsHistory.splice(0, state.pointsHistory.length - 200);
+    }
+
+    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    dispatchPointsUpdated(state.points, -item.pointsCost, `redeem:${item.id}`);
+    return { success: true, newBalance: state.points };
+}
+
+/**
+ * 紀錄「這個福利已在伺服器兌換過」。
+ *
+ * 可兌換點數的唯一真相是伺服器 profiles.points（RPC redeem_reward_item 已扣點並發兌換碼），
+ * 本機 localStorage 的 points 現在只是「遊戲積分」，兩者是不同的帳。所以這裡刻意**不**把伺服器餘額
+ * 回寫進 state.points、也不在本機流水帳補扣點——否則兌換一次就會把本機遊戲積分蓋成伺服器餘額。
+ */
+export function recordServerRewardRedemption(itemId: string): void {
+    const state = getPassportState();
+    if (state.redeemedRewards.includes(itemId)) return;
+
+    state.redeemedRewards.push(itemId);
+    state.lastUpdatedAt = Date.now();
+    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/**
  * Get points transaction history
  */
 export function getPointsHistory(): PointTransaction[] {
@@ -427,45 +482,56 @@ export function getPointsHistory(): PointTransaction[] {
 }
 
 /**
- * Handle incoming points sync from Gacha (via URL params)
- * Call this on Passport page load to credit points from Gacha redirect
+ * 進站當下的原始 query。
+ * index.html 的早期 scrubber 會在 GA4 讀網址前把 amount／ts／device_id／source／action 從網址列
+ * 拿掉，所以這裡不能讀 window.location.search（讀得到的是被清過的版本），必須讀 scrubber
+ * 事先存好的 window.__PASSPORT_INITIAL_SEARCH__（與 App.tsx 的 getInitialUrlSearch 同一份來源）。
  */
-export function handleIncomingPointsSync(initialSearch?: string): { credited: 0; rejected: true } | null {
+const getInitialUrlSearch = (): string => {
+    const initial = (window as Window & { __PASSPORT_INITIAL_SEARCH__?: string }).__PASSPORT_INITIAL_SEARCH__;
+    return initial || window.location.search;
+};
+
+/**
+ * Handle incoming points sync from Gacha (via URL params)
+ * Call this on Passport page load to credit points from Gacha redirect.
+ *
+ * 驗證規則（referrer／金額上限／24 小時總量／重複 ts）全在 src/lib/pointsSyncGuard.ts。
+ * 回傳 { credited, capped } = 同步完成（credited 可能被截斷到單次／日額度，甚至為 0；多的作廢，
+ * 且已寫 ACK）；{ rejected: reason } = 來源或格式不對被拒（呼叫端送 points_sync_rejected，不寫 ACK）；
+ * null = 沒有同步參數，或是已處理過的重複 ts。
+ */
+export function handleIncomingPointsSync(): IncomingPointsSyncResult {
     try {
-        const SYNC_KEY = 'moonmoon_points_last_sync_ts';
-        const params = new URLSearchParams(initialSearch ?? window.location.search);
-        const action = params.get('action');
-        const amount = params.get('amount');
-        const source = params.get('source');
-        const ts = params.get('ts');
+        const ACK_COOKIE = 'moonmoon_passport_sync_ack_ts';
+        const COOKIE_DOMAIN = '.kiwimu.com';
 
-        if (action !== 'add_points') return null;
-
-        const visibleUrl = new URL(window.location.href);
-        ['action', 'amount', 'source', 'ts'].forEach((param) => visibleUrl.searchParams.delete(param));
-        const nextSearch = visibleUrl.searchParams.toString();
-        window.history.replaceState(
-            {},
-            '',
-            `${visibleUrl.pathname}${nextSearch ? `?${nextSearch}` : ''}${visibleUrl.hash}`
-        );
-
-        if (!amount || !source || !ts) return { credited: 0, rejected: true };
-
-        const pointsAmount = parseInt(amount, 10);
-        if (isNaN(pointsAmount) || pointsAmount <= 0) return { credited: 0, rejected: true };
-
-        // This legacy URL carried a caller-controlled amount. It is retained
-        // only as a scrub-and-observe compatibility signal; it can never award
-        // an official or local balance.
-        const lastSyncTs = localStorage.getItem(SYNC_KEY);
-        if (lastSyncTs === ts) {
-            return null;
-        }
-
-        localStorage.setItem(SYNC_KEY, ts);
-
-        return { credited: 0, rejected: true };
+        return processIncomingPointsSync({
+            search: getInitialUrlSearch(),
+            referrer: document.referrer,
+            now: Date.now(),
+            storage: localStorage,
+            credit: (amount) => {
+                addPassportPoints(amount, 'gacha_earn', `扭蛋同步 +${amount} 積分`);
+            },
+            writeAck: (ts) => {
+                document.cookie = [
+                    `${ACK_COOKIE}=${encodeURIComponent(ts)}`,
+                    `domain=${COOKIE_DOMAIN}`,
+                    'path=/',
+                    // Gacha 讀到就會刪掉；給 30 天是為了讓很久才回 Gacha 的人游標也能前進。
+                    `max-age=${30 * 24 * 60 * 60}`,
+                    'SameSite=Lax',
+                ].join('; ');
+            },
+            cleanUrl: () => {
+                window.history.replaceState({}, '', window.location.pathname);
+            },
+            clearInitialSearch: () => {
+                (window as Window & { __PASSPORT_INITIAL_SEARCH__?: string }).__PASSPORT_INITIAL_SEARCH__ =
+                    stripPointsSyncParams(getInitialUrlSearch());
+            },
+        });
     } catch (e) {
         console.error('Failed to process incoming points sync:', e);
         return null;

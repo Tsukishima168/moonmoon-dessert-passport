@@ -1,12 +1,14 @@
 /**
- * checkinService.ts — 舊版每日簽到相容服務
+ * checkinService.ts — 每日簽到服務（Supabase + localStorage 雙寫）
  * 
- * 目前正式 UI 已改由 `src/api/economy.ts` 的 server-authoritative adapter
- * 處理。此模組只為 rollback 相容保留，不得再作為正式點數來源。
+ * 設計原則：
+ * - localStorage 是「即時 UI」的主要來源（不等網路）
+ * - Supabase 是「持久化備份」（async，失敗不影響 UX）
+ * - device_id 對應 passportUtils 的 moonmoon_device_id
+ * - streak_count 從 Supabase 計算（跨裝置正確），offline 用 localStorage
  */
 
 import { supabase } from './supabase';
-import { analyticsQueue } from '../utils/performance-optimization';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -134,11 +136,7 @@ export async function performCheckin(deviceId: string): Promise<CheckinResult> {
         `第 ${streakCount} 天簽到 +${pointsAwarded} 積分`,
     );
 
-    analyticsQueue.push('passport_checkin', {
-        streak_count: streakCount,
-        points_awarded: pointsAwarded,
-        is_bonus_day: isBonusDay,
-    });
+    // passport_checkin 由 passportUtils.performDailyCheckin 統一送出，這裡不再重複送
 
     return {
         success: true,

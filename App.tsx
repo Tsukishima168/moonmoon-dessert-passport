@@ -7,7 +7,7 @@ import { BRANDING } from './constants';
 import PassportScreen from './PassportScreen';
 import LoadingScreen from './components/LoadingScreen';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
-import { KiwimuUniverseNav } from './components/KiwimuUniverseNav';
+import { InAppBrowserLoginGuide } from './components/InAppBrowserLoginGuide';
 import { isSsoBrokerMode } from './src/lib/ssoBroker';
 import {
   unlockStamp,
@@ -16,15 +16,12 @@ import {
 } from './passportUtils';
 import { consumeMbtiClaim } from './mbtiClaim';
 import { consumeRewardClaim, resolveRewardClaimTarget } from './rewardClaim';
-import { claimPendingEconomyActivity } from './src/api/economy';
-import {
-  isTerminalPendingClaimCode,
-  readNonNegativeLedgerInteger,
-} from './src/api/economyContract.js';
 import { trackUserEvent } from './src/lib/eventTracker';
 import { saveStoredMbtiResult } from './src/lib/mbtiResult';
+import { syncAttributionFromUrl } from './src/lib/attribution';
 import {
   trackEvent,
+  trackEventWhenReady,
   trackDessertView,
   trackButtonClick,
   trackTimeSpent,
@@ -48,8 +45,6 @@ const getInitialUrlSearch = () => {
 const getInitialUrlParams = () => new URLSearchParams(getInitialUrlSearch());
 
 const PENDING_REWARD_CLAIM_KEY = 'kiwimu_passport_pending_reward_claim';
-const PENDING_ECONOMY_CLAIM_KEY = 'kiwimu_passport_pending_economy_claim';
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TRACKING_ENTRY_PARAMS = new Set([
   'utm_source',
   'utm_medium',
@@ -110,34 +105,6 @@ const clearPendingRewardClaim = () => {
   }
 };
 
-const readPendingEconomyClaim = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const value = window.sessionStorage.getItem(PENDING_ECONOMY_CLAIM_KEY);
-    return value && UUID_PATTERN.test(value) ? value : null;
-  } catch {
-    return null;
-  }
-};
-
-const savePendingEconomyClaim = (claimId: string) => {
-  if (!UUID_PATTERN.test(claimId)) return false;
-  try {
-    window.sessionStorage.setItem(PENDING_ECONOMY_CLAIM_KEY, claimId);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const clearPendingEconomyClaim = () => {
-  try {
-    window.sessionStorage.removeItem(PENDING_ECONOMY_CLAIM_KEY);
-  } catch {
-    // no-op
-  }
-};
-
 const scrubSensitiveClaimParamsFromUrl = () => {
   if (typeof window === 'undefined') {
     return;
@@ -151,8 +118,8 @@ const scrubSensitiveClaimParamsFromUrl = () => {
   const hasOAuthState = url.searchParams.getAll('state').some((value) => value.trim().length > 0);
   const hasRewardClaimCode = !hasOAuthState && url.searchParams.has('code') && url.searchParams.has('reward');
   const paramsToScrub = hasRewardClaimCode
-    ? ['claim', 'claim_code', 'reward', 'economy_claim', 'code']
-    : ['claim', 'claim_code', 'reward', 'economy_claim'];
+    ? ['claim', 'claim_code', 'reward', 'code']
+    : ['claim', 'claim_code', 'reward'];
   let changed = false;
 
   paramsToScrub.forEach((param) => {
@@ -199,7 +166,6 @@ const getInitialScreen = (): Screen => {
     params.has('stamp') ||
     params.has('unlock') ||
     params.has('claim') ||
-    params.has('economy_claim') ||
     params.has('claim_code') ||
     (params.has('reward') && params.has('code')) ||
     params.has('reward') ||
@@ -207,8 +173,7 @@ const getInitialScreen = (): Screen => {
     params.get('action') === 'add_points' ||
     params.has('amount') ||
     params.has('utm_source') ||
-    params.has('from') ||
-    Boolean(readPendingEconomyClaim());
+    params.has('from');
 
   return opensPassport ? 'passport' : 'landing';
 };
@@ -241,7 +206,8 @@ const Header = ({
   passportCoverNumber: string;
   onHomeClick: () => void;
 }) => {
-  const { user: supabaseUser, signInWithGoogle, signOut: supabaseSignOut } = useSupabaseAuth();
+  const { user: supabaseUser, loading: authLoading, signInWithGoogle, signOut: supabaseSignOut } = useSupabaseAuth();
+  const [signingOut, setSigningOut] = useState(false);
 
   if (currentScreen !== 'landing') {
     return null;
@@ -262,22 +228,25 @@ const Header = ({
       </div>
 
       <div className="pointer-events-auto flex items-center gap-2">
-        <div className="hidden sm:flex items-center rounded-full border border-brand-black bg-white/90 px-4 py-2 text-[11px] font-black uppercase tracking-[0.22em] text-brand-black/55 shadow-[2px_2px_0px_black]">
+        <div className="hidden sm:flex items-center rounded-full border border-brand-black bg-white/90 px-4 py-2 text-[12px] font-black uppercase tracking-[0.22em] text-brand-black/65 shadow-[2px_2px_0px_black]">
           Passport No. {passportCoverNumber}
         </div>
 
         {supabaseUser ? (
           <div className="flex items-center bg-white border border-brand-black rounded-full px-2 py-1 shadow-[2px_2px_0px_black] ml-1 gap-2">
-            <button onClick={supabaseSignOut} className="flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-brand-black transition-colors">
+            <button type="button" aria-label={signingOut ? '登出中' : '登出'} disabled={signingOut} onClick={async () => { setSigningOut(true); try { await supabaseSignOut(); } finally { setSigningOut(false); } }} className="flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-brand-black transition-colors">
               <LogOut size={12} /> <span className="hidden sm:inline">登出</span>
             </button>
           </div>
         ) : (
           <button
+            type="button"
+            disabled={authLoading}
+            aria-label={authLoading ? '確認登入狀態中' : '使用 Google 登入'}
             onClick={() => void signInWithGoogle()}
-            className="flex items-center gap-1.5 text-xs bg-brand-lime border border-brand-black text-brand-black ml-1 px-3 py-2 h-9 rounded-full font-bold shadow-[2px_2px_0px_black] hover:bg-white hover:translate-y-px hover:shadow-[1px_1px_0px_black] transition-all"
+            className="flex items-center gap-1.5 text-xs bg-brand-black border border-brand-black text-brand-bg ml-1 px-3 py-2 min-h-11 rounded-full font-bold hover:bg-brand-green transition-colors disabled:opacity-65"
           >
-            <LogIn size={14} /> <span className="hidden sm:inline">Google </span>登入
+            <LogIn size={14} /> <span className="hidden sm:inline">Google </span>{authLoading ? '確認中…' : '登入'}
           </button>
         )}
       </div>
@@ -297,66 +266,19 @@ const LandingScreen: React.FC<{ onOpenPassport: () => void; passportCoverNumber:
     };
   }, []);
 
-  const illustration = BRANDING.LANDING_ILLUSTRATION;
-
   return (
-    <div className="ku-passport-viewport relative overflow-hidden bg-[#F7F5EF] text-brand-black">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(255,255,255,0.96)_0%,rgba(247,245,239,0.84)_42%,rgba(247,245,239,1)_78%)]" />
-      <div className="absolute inset-x-0 top-0 h-[28vh] bg-[linear-gradient(180deg,rgba(255,255,255,0.74)_0%,rgba(255,255,255,0)_100%)]" />
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1400px] flex-col px-5 pb-8 pt-24 md:px-8 md:pb-10 md:pt-28">
-        <div className="max-w-[240px] md:max-w-[420px] animate-fade-in">
-          <p className="ku-site-kicker">02 / Member identity</p>
-          <h1 className="mt-3 text-[2.5rem] font-black leading-[0.94] tracking-[-0.06em] text-brand-black md:text-[4.8rem]">
-            Moon Moon Passport
-          </h1>
-          <p className="mt-3 max-w-56 text-sm font-medium leading-relaxed text-brand-black/62 md:mt-4 md:max-w-[18rem] md:text-base">
-            你的會員資料、MBTI、任務、集章與積分，都從這本護照開始。
-          </p>
-          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.28em] text-brand-black/28 md:text-[11px]">
-            No. {passportCoverNumber}
-          </p>
-        </div>
-
-        <div className="relative flex-1">
-          <div className="absolute inset-x-[-10%] bottom-16 top-8 flex items-center justify-center md:inset-x-0 md:bottom-10 md:top-0">
-            <img
-              src={illustration}
-              alt="Kiwimu illustration background"
-              className="h-full max-h-[72vh] w-full object-contain object-center opacity-[0.82] drop-shadow-[0_28px_48px_rgba(17,17,17,0.08)] animate-fade-in"
-              loading="eager"
-              fetchPriority="high"
-            />
-          </div>
-        </div>
-
-        <div className="relative z-20 mb-4 w-full max-w-4xl self-center pointer-events-auto md:self-start">
-          <KiwimuUniverseNav surface="passport_landing" compact />
-        </div>
-
-        <div className="flex flex-col items-center gap-2 self-center pointer-events-auto md:self-start">
-          <button
-            onClick={() => {
-              trackButtonClick('open_passport', 'landing_cover');
-              onOpenPassport();
-            }}
-            className="group inline-flex items-center gap-2 rounded-full border border-brand-black/12 bg-white/84 px-4 py-3 text-[12px] font-black uppercase tracking-[0.16em] text-brand-black shadow-[0_10px_28px_rgba(17,17,17,0.08)] backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-black/26 hover:bg-white"
-            aria-label="打開我的護照"
-          >
-            <BookOpen className="h-4 w-4 text-brand-black" />
-            <span>打開我的護照</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-brand-black/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
-          <p className="text-[10px] font-bold tracking-[0.16em] text-brand-black/30">
-            身份 · 任務 · 集章
-          </p>
-        </div>
-      </div>
+    <div className="member-landing member-shell">
+      <section className="member-landing-stage">
+        <div><p className="member-eyebrow">KIWIMU PASSPORT · No. {passportCoverNumber}</p><h1>每次回來，<br />都從這裡繼續。</h1><p>集章、訂單、已購報告。<br />你的月島日常，放在一個地方。</p><button type="button" className="member-button member-button-gold" aria-label="開啟會員中心" onClick={() => { trackButtonClick('open_passport', 'landing_cover'); onOpenPassport(); }}><BookOpen size={19} aria-hidden="true" />開啟會員中心<ArrowUpRight size={18} aria-hidden="true" /></button><span className="member-landing-note">第一次來？<a href="/guide/island">跟 Kiwimu 逛月島</a>，不用登入。</span></div>
+        <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="在綠葉與柔和月光旁等待你的 Kiwimu" width="1517" height="1037" fetchPriority="high" />
+      </section>
+      <p className="member-landing-footer">MOON ISLAND · 一份屬於你的日常紀錄</p>
     </div>
   );
 };
 
 const SsoBrokerScreen = () => {
-  const { user, loading, error, signInWithGoogle } = useSupabaseAuth();
+  const { user, loading, error, inAppBrowser, inAppLoginUrl, signInWithGoogle } = useSupabaseAuth();
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -370,34 +292,48 @@ const SsoBrokerScreen = () => {
 
   return (
     <div className="ku-passport-route-shell flex items-center justify-center bg-brand-cream px-6 text-center">
-      <div className="w-full max-w-sm rounded-[28px] border-2 border-brand-black bg-white p-8 shadow-[8px_8px_0px_black]">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-brand-black bg-brand-lime">
-          <LogIn size={22} className="text-brand-black" />
-        </div>
-        <p className="mb-3 text-[10px] font-black uppercase tracking-[0.28em] text-brand-black/35">
-          Kiwimu Passport
-        </p>
-        <h1 className="text-2xl font-black leading-tight text-brand-black">
-          正在確認會員身份
-        </h1>
-        <p className="mt-4 text-sm font-semibold leading-7 text-brand-black/55">
-          這個視窗只用來完成登入。完成後會自動回到原本頁面。
-        </p>
-        {error ? (
-          <button
-            type="button"
-            onClick={() => {
-              startedRef.current = false;
-              void signInWithGoogle();
-            }}
-            className="mt-6 w-full rounded-full border-2 border-brand-black bg-brand-lime px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-brand-black shadow-[3px_3px_0px_black]"
-          >
-            重新登入
-          </button>
+      <div className="w-full max-w-sm rounded-[24px] border border-[#D8D7C4] bg-white p-8 shadow-[0_16px_32px_#10211530]">
+        {inAppBrowser && inAppLoginUrl && !user ? (
+          <InAppBrowserLoginGuide
+            browser={inAppBrowser}
+            externalUrl={inAppLoginUrl}
+            variant="inline"
+            onTryAnyway={() => void signInWithGoogle(undefined, { force: true })}
+          />
         ) : (
-          <p className="mt-6 animate-pulse text-xs font-black uppercase tracking-[0.2em] text-brand-black/35">
-            Opening Google...
-          </p>
+          <>
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#D8D7C4] bg-brand-gold">
+              <LogIn size={22} className="text-brand-black" />
+            </div>
+            <p className="mb-3 text-[12px] font-black uppercase tracking-[0.28em] text-brand-black/65">
+              Kiwimu Passport
+            </p>
+            <h1 className="text-2xl font-black leading-tight text-brand-black">
+              正在確認會員身份
+            </h1>
+            <p className="mt-4 text-sm font-semibold leading-7 text-brand-black/65">
+              這個視窗只用來完成登入。完成後會自動回到原本頁面。
+            </p>
+            {error ? (
+              <>
+              <p role="alert" className="mt-5 text-sm font-semibold leading-7 text-red-700">{error}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  startedRef.current = false;
+                  void signInWithGoogle(undefined, { force: true });
+                }}
+                className="mt-6 w-full rounded-full border border-brand-black bg-brand-black px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-brand-bg shadow-[0_8px_28px_#1F2F1F26] hover:bg-brand-green transition-colors"
+              >
+                重新登入
+              </button>
+              </>
+            ) : (
+              <p className="mt-6 animate-pulse text-xs font-black uppercase tracking-[0.2em] text-brand-black/65">
+                正在開啟 Google 登入…
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -407,7 +343,16 @@ const SsoBrokerScreen = () => {
 // -- Main App --
 
 function App() {
-  const { user: supabaseUser, signInWithGoogle, signOut: supabaseSignOut, error: authError, clearError: clearAuthError } = useSupabaseAuth();
+  const {
+    user: supabaseUser,
+    signInWithGoogle,
+    signOut: supabaseSignOut,
+    error: authError,
+    clearError: clearAuthError,
+    inAppBrowser,
+    inAppLoginUrl,
+    dismissInAppLoginPrompt,
+  } = useSupabaseAuth();
   const [screen, setScreen] = useState<Screen>(getInitialScreen);
   const [passportTab, setPassportTab] = useState<PassportTab>(getInitialPassportTab);
   const [loading, setLoading] = useState(true);
@@ -469,24 +414,33 @@ function App() {
     window.history.replaceState({}, '', nextUrl);
   }, [passportTab, screen]);
 
-  // Legacy Gacha redirects carried a caller-controlled amount. Keep only the
-  // navigation signal while the Gacha adapter is being rolled out; never apply
-  // the amount to localStorage or the official wallet.
+  // Handle cross-site points sync from Gacha redirect URL
   useEffect(() => {
-    const result = handleIncomingPointsSync(getInitialUrlSearch());
-    if (!result?.rejected) return;
+    const result = handleIncomingPointsSync();
+    if (!result) return;
 
-    trackEvent('legacy_points_sync_rejected', {
-      source: 'gacha',
-    });
-    document.dispatchEvent(new Event('economy-wallet-updated'));
+    if ('rejected' in result) {
+      // 只送原因代碼，不帶 amount／device_id／ts 等任何可識別或可重放的值。
+      trackEventWhenReady('points_sync_rejected', { reason: result.rejected });
+      return;
+    }
 
+    // 不帶金額或任何 id；被截斷（超過單次／日額度，多的作廢）時只標 capped。
+    trackEventWhenReady(
+      'points_sync_received',
+      result.capped ? { source: 'gacha', capped: true } : { source: 'gacha', points: result.credited, capped: false },
+    );
+
+    // 額度用完的同步入帳 0：不需要開護照。
+    if (result.credited <= 0) return;
+
+    // 注意：這裡不能再 dispatch 'kiwimu:points_earned'。handleIncomingPointsSync 已經入帳
+    // （並發出 passport-points-updated 更新畫面），而 PassportScreen 掛載時（網址帶 add_points 會直接
+    // 開護照）會監聽 kiwimu:points_earned 並再呼叫 addPassportPoints，等於同一筆同步被入帳兩次。
+
+    // Open passport directly so users can immediately see updated points
     setPassportTab('hub');
     setScreen('passport');
-    setAppNotice({
-      tone: 'error',
-      message: '舊版網址帶入的點數已被忽略；正式點數只採用伺服器帳本結果。',
-    });
   }, []);
 
   const goHome = () => {
@@ -497,6 +451,9 @@ function App() {
   // GA4：記錄進入來源（所有 UTM 皆發送 entrance_scan），方便依放置位置分析
   useEffect(() => {
     const initialSearch = getInitialUrlSearch();
+    // R4: 同步 kw_attr 第一接觸歸因 cookie（from／utm_source），供 R3 的 source_site 判定
+    // 在 OAuth 整頁導覽之後仍讀得到（見 analytics.ts trackAuthConversion）。
+    syncAttributionFromUrl(initialSearch);
     trackUtmLanding(initialSearch);
     const params = new URLSearchParams(initialSearch);
     const utmSource = params.get('utm_source');
@@ -513,43 +470,30 @@ function App() {
     const stampParam = params.get('stamp');
     const unlockParam = params.get('unlock');
     const claimParam = params.get('claim');
-    const economyClaimParam = params.get('economy_claim') || readPendingEconomyClaim();
     const pendingRewardClaim = readPendingRewardClaim();
     const rewardParam = params.get('reward') || pendingRewardClaim?.rewardId || null;
     const claimCodeParam = getRewardClaimCodeParam(params) || pendingRewardClaim?.code || null;
-    const debugParam = params.get('debug');
+    // Debug 後門只存在於開發建置：正式站 import.meta.env.DEV 為 false，?debug=1 完全是 no-op
+    // （不改 localStorage、不送事件），整段在 production bundle 內會被 tree-shake 掉。
+    const isDebugAllStamps = import.meta.env.DEV && params.get('debug') === '1';
     const mbtiType = params.get('mbti_type');
     const autoUnlock = params.get('auto_unlock');
     const variant = params.get('variant');
-    const hasSensitiveClaimParam = Boolean(
-      claimParam || economyClaimParam || params.get('claim_code') || rewardParam
-    );
+    const hasSensitiveClaimParam = Boolean(claimParam || params.get('claim_code') || rewardParam);
 
     if (hasSensitiveClaimParam) {
       scrubSensitiveClaimParamsFromUrl();
     }
 
-    if (!stampParam && !unlockParam && !claimParam && !economyClaimParam && (!rewardParam || !claimCodeParam) && debugParam !== '1' && !(autoUnlock === 'true' && mbtiType)) {
+    if (!stampParam && !unlockParam && !claimParam && (!rewardParam || !claimCodeParam) && !isDebugAllStamps && !(autoUnlock === 'true' && mbtiType)) {
       return;
     }
 
     void (async () => {
       let stampUnlocked = false;
 
-      if (economyClaimParam) {
-        const saved = savePendingEconomyClaim(economyClaimParam);
-        setPassportTab('hub');
-        setScreen('passport');
-        setAppNotice({
-          tone: 'error',
-          message: saved
-            ? '待認領活動已安全保留。登入後會由伺服器核對資格與點數。'
-            : '待認領活動格式無效，未變更任何會員資產。',
-        });
-      }
-
-      // Debug mode: unlock all stamps
-      if (debugParam === '1') {
+      // Debug mode: unlock all stamps（僅開發建置；見上方 isDebugAllStamps）
+      if (isDebugAllStamps) {
         try {
           localStorage.setItem('moonmoon_passport', JSON.stringify({
             unlockedStamps: [
@@ -560,7 +504,6 @@ function App() {
               'order_with_staff',
               'secret_qr_1',
               'secret_qr_2',
-              'google_review',
             ],
             redeemedRewards: [],
             createdAt: Date.now(),
@@ -694,7 +637,7 @@ function App() {
           trackEvent('stamp_claim_failed', { reason: 'unsupported_reward_id', reward_id: rewardParam });
           setAppNotice({
             tone: 'error',
-            message: `目前尚未支援這個限定徽章（${rewardParam}），請通知管理員協助確認。`,
+            message: '這個徽章連結目前無法使用，請回原活動頁重新開啟；若仍無法領取，請聯繫月島協助。',
           });
         } else {
           const result = await consumeRewardClaim(claimCodeParam, rewardParam);
@@ -713,13 +656,13 @@ function App() {
               } else {
                 setAppNotice({
                   tone: 'error',
-                  message: '此兌換碼無效、已被使用，或與目前要領取的徽章不符。',
+                  message: '此領取碼無效、已被使用，或不適用於這枚徽章。請回原活動頁確認領取連結。',
                 });
               }
             } else if (errorReason === 'unconfigured') {
               setAppNotice({
                 tone: 'error',
-                message: 'Passport 尚未完成 reward claim 設定，請先確認 Supabase 環境變數。',
+                message: '徽章領取暫時無法使用，請稍後從原活動頁重試；若持續發生，請聯繫月島協助。',
               });
             } else if (errorReason === 'auth_required') {
               savePendingRewardClaim({ code: claimCodeParam, rewardId: rewardParam });
@@ -771,83 +714,6 @@ function App() {
     })();
   }, []);
 
-  useEffect(() => {
-    if (!supabaseUser?.id) return;
-    const claimId = readPendingEconomyClaim();
-    if (!claimId) return;
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const result = await claimPendingEconomyActivity(claimId);
-        if (cancelled) return;
-
-        if (result.ok && result.code === 'OK') {
-          const awardedPoints = readNonNegativeLedgerInteger(result.data.awarded_points);
-          if (awardedPoints === null) {
-            setAppNotice({
-              tone: 'error',
-              message: '伺服器回覆格式暫時無法確認；認領憑證仍保留，未採用未知點數結果。',
-            });
-            return;
-          }
-
-          clearPendingEconomyClaim();
-          document.dispatchEvent(new Event('economy-wallet-updated'));
-          setPassportTab('hub');
-          setScreen('passport');
-          setAppNotice({
-            tone: 'success',
-            message: `活動認領成功，伺服器已核准 ${awardedPoints} 點。`,
-          });
-          return;
-        }
-
-        if (result.code === 'ALREADY_PROCESSED') {
-          clearPendingEconomyClaim();
-          document.dispatchEvent(new Event('economy-wallet-updated'));
-          setPassportTab('hub');
-          setScreen('passport');
-          setAppNotice({
-            tone: 'success',
-            message: '這筆活動先前已完成認領，正式帳本不會重複發點。',
-          });
-          return;
-        }
-
-        if (isTerminalPendingClaimCode(result.code)) {
-          clearPendingEconomyClaim();
-          setAppNotice({
-            tone: 'error',
-            message: result.code === 'EXPIRED'
-              ? '這筆活動認領憑證已過期，未變更任何點數。'
-              : '伺服器判定這筆活動不符合認領資格，未變更任何點數。',
-          });
-          return;
-        }
-
-        setAppNotice({
-          tone: 'error',
-          message: '正式認領服務尚未開放或暫時無法確認；憑證仍保留在本次瀏覽器工作階段，未變更任何點數。',
-        });
-      } catch (error) {
-        if (cancelled) return;
-        console.error(
-          '[economy] Pending claim request failed:',
-          error instanceof Error ? error.message : 'unknown error'
-        );
-        setAppNotice({
-          tone: 'error',
-          message: '認領服務連線失敗；憑證仍保留在本次瀏覽器工作階段，未變更任何點數。',
-        });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [supabaseUser?.id]);
-
   const openPassport = () => {
     if (screen !== 'passport') {
       prevScreenRef.current = screen;
@@ -865,7 +731,7 @@ function App() {
 
 
   return (
-    <div className="ku-passport-app-shell font-sans selection:bg-brand-lime selection:text-brand-black">
+    <div className="ku-passport-app-shell font-sans selection:bg-brand-gold selection:text-brand-black">
       {isBrokerEntry ? (
         <SsoBrokerScreen />
       ) : (
@@ -879,9 +745,9 @@ function App() {
       {appNotice && (
         <div className="fixed top-[calc(var(--ku-rail-height)+6rem)] left-1/2 z-70 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 px-1">
           <div
-            className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3 shadow-[4px_4px_0px_black] ${
+            className={`flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-[0_8px_28px_#1F2F1F26] ${
               appNotice.tone === 'success'
-                ? 'border-brand-black bg-brand-lime text-brand-black'
+                ? 'border-[#D8D7C4] bg-brand-gold text-brand-black'
                 : 'border-red-200 bg-red-50 text-red-700'
             }`}
           >
@@ -890,7 +756,7 @@ function App() {
             ) : (
               <CircleAlert size={18} className="mt-0.5 shrink-0" />
             )}
-            <p className="flex-1 text-sm font-semibold leading-6">{appNotice.message}</p>
+            <p role={appNotice.tone === 'error' ? 'alert' : 'status'} className="flex-1 text-sm font-semibold leading-6">{appNotice.message}</p>
             <button
               type="button"
               onClick={() => {
@@ -919,6 +785,15 @@ function App() {
       </main>
 
       <PwaInstallPrompt />
+      {inAppBrowser && inAppLoginUrl && (
+        <InAppBrowserLoginGuide
+          browser={inAppBrowser}
+          externalUrl={inAppLoginUrl}
+          variant="modal"
+          onDismiss={dismissInAppLoginPrompt}
+          onTryAnyway={() => void signInWithGoogle(undefined, { force: true })}
+        />
+      )}
         </>
       )}
 

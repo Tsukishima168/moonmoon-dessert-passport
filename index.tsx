@@ -2,14 +2,18 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App';
-import PassportPage from './src/pages/PassportPage';
-import JoinPage from './src/pages/JoinPage';
-import RedeemPage from './src/pages/RedeemPage';
-import KiwimuUniverseRail from './components/KiwimuUniverseRail';
+import KiwimuUniverseRail, { readSupabaseLoginStatus } from './components/KiwimuUniverseRail';
 import { trackEvent } from './analytics';
 import { supabase } from './src/lib/supabase';
 import './styles/kiwimu-universe.css';
 
+// 非首頁路由（護照專頁、邀請頁、店員核銷頁、導覽頁）全部懶載入，避免一般客人進首頁時下載用不到的頁面。
+const PassportPage = React.lazy(() => import('./src/pages/PassportPage'));
+const JoinPage = React.lazy(() => import('./src/pages/JoinPage'));
+const RedeemPage = React.lazy(() => import('./src/pages/RedeemPage'));
+const GuidePage = React.lazy(() => import('./src/pages/GuidePage'));
+const Island = React.lazy(() => import('./src/guide/annan/Island'));
+const RouteFallback = <p className="ku-passport-route-shell flex items-center justify-center bg-brand-cream text-sm font-bold text-brand-black/65">載入中…</p>;
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");
@@ -18,21 +22,23 @@ if (!rootElement) {
 import { LiffProvider } from './src/contexts/LiffContext';
 import { SupabaseAuthProvider } from './src/contexts/SupabaseAuthContext';
 
+// Read-only login probe for the shared rail (null client => 'unknown'); no auth side effects.
+const getRailLoginStatus = () => readSupabaseLoginStatus(supabase);
+
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <SupabaseAuthProvider>
       <LiffProvider>
         <BrowserRouter>
-          <KiwimuUniverseRail
-            currentSite="passport"
-            authClient={supabase}
-            onTrack={trackEvent}
-          />
+          <KiwimuUniverseRail currentSite="passport" onTrack={trackEvent} getLoginStatus={getRailLoginStatus} />
           <Routes>
-            <Route path="/passport/:id" element={<PassportPage />} />
-            <Route path="/join/:passportId" element={<JoinPage />} />
-            <Route path="/redeem" element={<RedeemPage />} />
+            <Route path="/passport/:id" element={<React.Suspense fallback={RouteFallback}><PassportPage /></React.Suspense>} />
+            <Route path="/join/:passportId" element={<React.Suspense fallback={RouteFallback}><JoinPage /></React.Suspense>} />
+            <Route path="/redeem" element={<React.Suspense fallback={RouteFallback}><RedeemPage /></React.Suspense>} />
+            <Route path="/guide/island" element={<React.Suspense fallback={<p>走進月島…</p>}><Island /></React.Suspense>} />
+            <Route path="/guide" element={<React.Suspense fallback={RouteFallback}><GuidePage /></React.Suspense>} />
+            <Route path="/guide/:slug" element={<React.Suspense fallback={RouteFallback}><GuidePage /></React.Suspense>} />
             <Route path="*" element={<App />} />
           </Routes>
         </BrowserRouter>

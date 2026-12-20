@@ -1,0 +1,82 @@
+/* 原圖整張定位，角色與光點永遠在同一個座標系。 */
+.buddy {
+  --ink:#1f2f1f; --cream:#f5f0e8; --gold:#d7c678;
+  --face:var(--cream); --accent:var(--gold); --base:var(--ink);
+  --safe:env(safe-area-inset-bottom,0px);
+  position:relative; isolation:isolate; overflow:hidden; container-type:size;
+  height:calc(100dvh - var(--ku-rail-height)); min-height:480px;
+  font-family:var(--font-sans); color:var(--face); text-align:center;
+  background:var(--base);
+}
+.buddy-view { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none }
+.buddy-frame { position:absolute; width:min(222cqw,119cqh); aspect-ratio:1672/941; left:50%; top:49%; translate:-39% -54% }
+.buddy-frame img { width:100%; height:100%; mask-image:linear-gradient(transparent,var(--ink) 22% 80%,transparent) }
+.buddy[data-scene=ripples] .buddy-frame { width:min(252cqw,128cqh); top:45%; translate:-50% -50% }
+.buddy[data-scene=sunrise] { --base:var(--cream); --accent:var(--ink); --face:var(--ink) }
+.buddy[data-scene=sunrise] .buddy-frame { width:min(219cqw,118cqh); translate:-51% -58%; top:46% }
+.buddy[data-scene=sunrise] .buddy-frame img { mask-image:linear-gradient(transparent,var(--ink) 29% 75%,transparent 99%) }
+.buddy header,.buddy footer,.buddy-words,.buddy-trail { position:absolute; left:50%; translate:-50% 0; width:100% }
+.buddy header { display:grid; align-items:center; grid-template-columns:60px 1fr 60px; padding:8px 10px; }
+.buddy header span { font:600 11px/1.4 'JetBrains Mono',monospace; letter-spacing:.25em; color:var(--accent) }
+.buddy button,.buddy header a { cursor:pointer; display:inline-flex; justify-content:center; align-items:center; min-height:44px; min-width:44px; font-size:14px; gap:8px }
+.buddy header a { justify-self:start }
+.buddy :is(a,button):focus-visible { outline:2px solid var(--face); outline-offset:3px }
+.buddy-words { top:max(56px,12cqh); pointer-events:none; padding-inline:10px; text-shadow:0 1px 7px var(--base) }
+.buddy h1 { font-size:clamp(21px,6.85cqw,36px); line-height:1.5; font-weight:750; letter-spacing:.045em; text-wrap:balance }
+.buddy h1:focus,.island-title h1:focus { outline:none }
+.buddy-words p { font-size:clamp(14px,4.2cqw,18px); line-height:1.65; margin-top:7px; letter-spacing:.035em }
+.buddy-orb { pointer-events:auto; position:absolute; top:55%; left:54%; translate:-50% -50%; width:9%; aspect-ratio:1; border-radius:50% }
+.buddy-orb::before,.buddy-orb::after { content:''; position:absolute; inset:14%; border:1px solid var(--gold); opacity:.82; border-radius:50% }
+.buddy-orb::after { inset:2%; opacity:.4 }
+.buddy-wake { position:absolute; top:57%; left:50%; translate:-50% -50%; width:30%; height:29%; border:1px solid #f5f0e86b; border-radius:50%; mask-image:linear-gradient(transparent 45%,var(--ink) 78%) }
+.buddy footer { bottom:calc(8px + var(--safe)); width:min(100% - 48px,400px); }
+.buddy footer .buddy-action { width:100%; border-radius:100px; height:clamp(46px,7cqh,56px); background:var(--accent); color:var(--base); font-size:18px; font-weight:700; letter-spacing:.08em }
+.buddy footer button + button { margin-top:3px; text-decoration:underline; text-underline-offset:4px }
+.buddy-trail { bottom:calc(18cqh + var(--safe)); display:flex; justify-content:space-around; width:min(94%,420px); font-size:13px; font-weight:650 }
+.buddy-trail li { position:relative; width:25% }
+.buddy-trail li:not(:first-child)::before { content:''; position:absolute; right:calc(50% + 20.5px); width:calc(100% - 41px); top:18px; border-top:1px dashed #5f6856 }
+.buddy-speaker { font-weight:700; margin-right:9px; padding-right:9px; border-right:1px solid currentColor }
+.paper-friend { font-size:3.95cqw; font-weight:500; color:#304f2f; overflow-wrap:anywhere; line-height:1.25; max-width:35cqw; text-align:center }
+.buddy-keepsake { width:min(100%,340px); margin-inline:auto }
+.buddy-keepsake .island-paper { --sheet:100%; width:100%; mask:none }
+@media (prefers-reduced-motion:no-preference) {
+  .buddy-view { animation:buddy-arrive .65s ease-out both }
+  .buddy-orb::after { animation:buddy-beacon 2.8s .7s ease-out infinite }
+  .buddy-wake { animation:buddy-wave 1.45s ease-out both }
+}
+@keyframes buddy-arrive { from { opacity:.28; transform:scale(1.045) } }
+@keyframes buddy-beacon { from { opacity:.75; scale:.78 } to { opacity:0; scale:1.48 } }
+@keyframes buddy-wave { from { opacity:.92; scale:.55 } to { opacity:0; scale:1.5 } }
+
+.buddy-keepsake { --milk:#f5f0e8; --pine:#304f2f; --ink:#1f2f1f }
+.buddy-trail button { flex-direction:column; width:100%; font-size:clamp(12px,3.55cqw,15px); gap:4px; padding:2px 0 }
+.buddy-trail button svg { box-sizing:content-box; padding:6px }
+.buddy-trail button[aria-pressed=true] svg { color:var(--base); background:var(--face); border-radius:50% }
+.buddy[data-place] .buddy-frame { width:min(187cqw,89cqh); top:50%; translate:-50% -50%; aspect-ratio:2 }
+.buddy[data-place] .buddy-frame img { mask-image:linear-gradient(transparent 0%,var(--ink) 13% 94%,transparent 100%) }
+.buddy[data-place=meadow] .buddy-frame img { mask-image:linear-gradient(transparent 14%,var(--ink) 28% 94%,transparent) }
+.buddy[data-place=forest] { --base:var(--ink); --face:var(--cream); --accent:var(--gold) }
+.buddy[data-place] .buddy-words p { max-width:25em; margin-inline:auto; white-space:pre-line; padding-inline:6px }
+@container (max-height: 650px) {
+  .buddy-words { top:52px }
+  .buddy-words p { margin-top:2px; font-size:14px }
+  .buddy h1 { font-size:21px }
+  .buddy-trail { bottom:calc(113px + var(--safe)) }
+  .buddy[data-scene=ripples] .buddy-frame { top:43%; width:113cqh }
+  .buddy[data-place] .buddy-frame { top:47%; width:68cqh }
+  .buddy[data-scene=sunrise]:not([data-place]) .buddy-frame { top:42% }
+  .buddy[data-scene=sunrise] .buddy-words p { max-width:none; padding:0 }
+}
+
+@container (min-aspect-ratio: 2/3) {
+  .buddy-frame { mask-image:linear-gradient(to right,transparent,var(--ink) 18% 82%,transparent) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .buddy-trail button svg { transition:background-color .25s,color .25s }
+}
+.buddy-water { pointer-events:auto; position:absolute; inset:60% 31% 14%; border-radius:50% }
+.buddy-water::after { content:''; width:22%; height:25%; border:1px solid var(--cream); border-radius:50% }
+.buddy-wake::after { content:''; position:absolute; inset:9%; border:1px solid var(--cream); border-radius:50% }
+@media (prefers-reduced-motion:no-preference) {
+  .buddy-water::after { animation:buddy-beacon 2.4s ease-out infinite }
+}
