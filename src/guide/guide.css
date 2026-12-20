@@ -18,6 +18,7 @@
 .guide-hero-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#d7c67899; }
 .guide-hero-link:hover { text-decoration-color:currentColor; }
 .guide-hero p { margin:18px 0 30px; max-width:26em; font-size:16px; line-height:1.8; color:#d7ddd0; }
+.guide-nowrap { white-space:nowrap; }
 .guide-hero img { display:block; width:100%; height:auto; }
 
 .guide-hero .guide-hero-pass { display:grid; place-items:center; padding:32px; }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { trackEventWhenReady } from '../../analytics'
-import { findMood, MOODS, readPass, savePass, STOPS } from './journeyContent'
+import { findMood, MOODS, readPass, SCENE_BEFORE, savePass, STOPS } from './journeyContent'
 import { markDone } from './progress'
 
 const stops = {
@@ -100,9 +100,19 @@ export function useJourney() {
     if (step) record(run, step, mood)
   }
 
+  // 返回只換幕：不重算登島證、不補發紀錄，統計與完成狀態維持原樣。
+  function back() {
+    const to = SCENE_BEFORE[scene] as Scene | undefined
+    if (!to || lock.current) return
+    lock.current = true
+    setLocked(true)
+    const { date, ...rest } = frame
+    write({ ...rest, scene: to, place: -1, ...(to === 'stamped' ? { date } : {}) })
+  }
+
   const stop = stops[scene]
   return {
-    frame, go, locked,
+    frame, go, locked, back, canBack: scene in SCENE_BEFORE,
     intro: stop < 0, stop,
     got: ['photo', 'blessing', 'stamped'].includes(scene),
     select: (change: Partial<Pick<Frame, 'mood' | 'place'>>) => write({ ...frame, ...change }, true),

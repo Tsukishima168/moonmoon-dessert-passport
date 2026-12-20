@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Share2, X, Footprints, Leaf, Moon, CakeSlice, Feather, Cake, Shell, Stamp } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Share2, X, Footprints, Leaf, Moon, CakeSlice, Feather, Cake, Shell, Stamp } from 'lucide-react'
 import { trackEventWhenReady } from '../../analytics'
 import { ENDING, MOODS, STOPS, WISHES, findMood, type Mood } from './journeyContent'
 import { useJourney } from './useJourney'
@@ -71,7 +71,7 @@ function ShareButton({ mood }: { mood: Mood }) {
 
 export default function Journey({ onText }: { onText: () => void }) {
   const journey = useJourney()
-  const { frame: { mood: moodId, scene, date }, intro, stop, got, locked, select, go } = journey
+  const { frame: { mood: moodId, scene, date }, intro, stop, got, locked, select, go, back } = journey
   const firstHeading = useRef<HTMLHeadingElement>(null)
   const slip = useRef<HTMLSpanElement>(null)
   const [revealed, setRevealed] = useState(false)
@@ -142,7 +142,7 @@ export default function Journey({ onText }: { onText: () => void }) {
           <section aria-labelledby="journey-next">
             <h2 id="journey-next">接下來，你想要什麼？</h2>
             <Wishes place="journey_end" />
-            <p className="journey-links"><Link to="/guide/island" onClick={()=>trackEventWhenReady("guide_action_click",{guide:"journey_end",link_name:"逛月島"})}>逛月島</Link><button type="button" disabled={locked} onClick={restart}>換個心情再走一次</button><Link to="/guide">回說明首頁</Link></p>
+            <p className="journey-links"><Link to="/guide/island" onClick={()=>trackEventWhenReady("guide_action_click",{guide:"journey_end",link_name:"逛月島"})}>逛月島</Link><button type="button" disabled={locked} onClick={restart}>換個心情再走一次</button><button type="button" disabled={locked} onClick={back}>上一步</button><Link to="/guide">回說明首頁</Link></p>
           </section>
         </div>
       </div>
@@ -196,9 +196,12 @@ export default function Journey({ onText }: { onText: () => void }) {
         </>}
         <footer className="island-foot">
           <p>{current.real}</p>
-          {(landscape || got) && <button className="play-next" type="button" ref={next} disabled={locked} onClick={advance}>
-            {current.next}<ArrowRight size={19} aria-hidden="true" />
-          </button>}
+          <div className="island-actions">
+            <button type="button" className="play-prev" aria-label="上一步" disabled={locked} onClick={back}><ArrowLeft size={20} aria-hidden="true" /></button>
+            {(landscape || got) && <button className="play-next" type="button" ref={next} disabled={locked} onClick={advance}>
+              {current.next}<ArrowRight size={19} aria-hidden="true" />
+            </button>}
+          </div>
         </footer>
       </section>
     )
@@ -239,9 +242,9 @@ export default function Journey({ onText }: { onText: () => void }) {
           <p aria-live="polite">{line}</p>
         </div>
         <div className="journey-foot">
-          {got && !revealed ? <p role="status">祝福來了…</p> : got
-            ? <><p>{current.real}</p><button type="button" ref={next} className="play-next is-ready" disabled={locked} onClick={advance}>{current.next}<ArrowRight size={18} aria-hidden="true" /></button></>
-            : <p>{`再拿 ${STOPS.length - stop} 樣，就能完成登島證。`}</p>}
+          {got && revealed
+            ? <><p>{current.real}</p><div className="journey-row"><button type="button" className="play-prev" aria-label="上一步" disabled={locked} onClick={back}><ArrowLeft size={20} aria-hidden="true" /></button><button type="button" ref={next} className="play-next is-ready" disabled={locked} onClick={advance}>{current.next}<ArrowRight size={18} aria-hidden="true" /></button></div></>
+            : <div className="journey-row"><button type="button" className="play-prev" aria-label="上一步" disabled={locked} onClick={back}><ArrowLeft size={20} aria-hidden="true" /></button>{got ? <p role="status">祝福來了…</p> : <p>{`再拿 ${STOPS.length - stop} 樣，就能完成登島證。`}</p>}</div>}
         </div>
       </div>
     </section>

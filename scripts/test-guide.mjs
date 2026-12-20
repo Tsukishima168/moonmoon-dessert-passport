@@ -1,7 +1,7 @@
 // 檢查 build 出來的說明頁：每篇都有自己的標題與網址、列在 sitemap、連結只到月島自己的站。
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { MOODS, STOPS, WISHES, ENDING } from '../src/guide/journeyContent.ts';
+import { MOODS, STOPS, WISHES, ENDING, SCENE_BEFORE } from '../src/guide/journeyContent.ts';
 import { GUIDES, FAQS, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL } from '../src/guide/content.ts';
 import { resolveGuideCompletion } from '../src/guide/progress.ts';
 
@@ -44,6 +44,15 @@ for (const { slug, steps, hello, bye } of GUIDES.filter((g) => g.slug !== 'start
 // 登島主線：每種心情的圖都要在，甜點照和對話都不能缺。
 for (const mood of MOODS) for (const file of [mood.image, mood.tasteImage]) assert.ok(existsSync(`public${file}`), `缺圖 ${file}`);
 assert.equal(STOPS.length, 4);
+// 新手旅程每一幕（除了第一幕）都要有「上一步」，且一路退得回 orbit、不繞圈。
+const journeyScenes = ['orbit', 'water', 'hello', 'trail', 'mood', 'dessert', 'photo', 'machine', 'blessing', 'paper', 'stamped', 'end'];
+for (const scene of journeyScenes.slice(1)) {
+  const seen = new Set();
+  let at = scene;
+  while (SCENE_BEFORE[at]) { assert.ok(!seen.has(at), `${scene} 的上一步繞圈`); seen.add(at); at = SCENE_BEFORE[at]; }
+  assert.equal(at, 'orbit', `${scene} 退不回第一幕`);
+}
+assert.equal(SCENE_BEFORE.orbit, undefined, '第一幕不該有上一步');
 
 // 活動日期、獎項與機率以扭蛋活動頁為準，說明頁不能另外寫一份。
 assert.doesNotMatch(JSON.stringify([GUIDES, MOODS, STOPS, WISHES, ENDING]), /20(26|27)|\d+(\.\d+)?%|NT\$/, '說明頁不該寫死日期、機率或價格');

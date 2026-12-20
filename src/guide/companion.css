@@ -31,7 +31,8 @@
 .buddy-wake { position:absolute; top:57%; left:50%; translate:-50% -50%; width:30%; height:29%; border:1px solid #f5f0e86b; border-radius:50%; mask-image:linear-gradient(transparent 45%,var(--ink) 78%) }
 .buddy footer { bottom:calc(8px + var(--safe)); width:min(100% - 48px,400px); }
 .buddy footer .buddy-action { width:100%; border-radius:100px; height:clamp(46px,7cqh,56px); background:var(--accent); color:var(--base); font-size:18px; font-weight:700; letter-spacing:.08em }
-.buddy footer button + button { margin-top:3px; text-decoration:underline; text-underline-offset:4px }
+.buddy-sub { display:flex; justify-content:center; gap:24px; margin-top:3px }
+.buddy footer .buddy-sub button { text-decoration:underline; text-underline-offset:4px }
 .buddy-trail { bottom:calc(18cqh + var(--safe)); display:flex; justify-content:space-around; width:min(94%,420px); font-size:13px; font-weight:650 }
 .buddy-trail li { position:relative; width:25% }
 .buddy-trail li:not(:first-child)::before { content:''; position:absolute; right:calc(50% + 20.5px); width:calc(100% - 41px); top:18px; border-top:1px dashed #5f6856 }
