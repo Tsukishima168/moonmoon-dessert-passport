@@ -126,7 +126,7 @@ export default function Island(){
   <img alt={portraits[picked.key]} src={portrait}
    onLoad={()=>ready(portrait)} onError={()=>ready('')}/>
  </div>}
- {places.map(p=><button key={p.key} style={{left:p.x+'%',top:p.y+'%'}} aria-pressed={picked===p} onClick={e=>{
+ {places.map(p=><button key={p.key} data-place={p.key} style={{left:p.x+'%',top:p.y+'%'}} aria-pressed={picked===p} onClick={e=>{
   if(closeUp&&picked===p){backToMap();return}
   reported.current=false
   lastButton.current=e.currentTarget

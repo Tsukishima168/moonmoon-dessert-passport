@@ -71,3 +71,10 @@ export function savePass(mood: string): Pass {
   }
   return pass;
 }
+
+// 「上一步」回到的幕。第一幕（orbit）沒有上一步；順序與 useJourney 的 stops 一致。
+export const SCENE_BEFORE: Record<string, string> = {
+  water: 'orbit', hello: 'water', trail: 'hello', mood: 'trail',
+  dessert: 'mood', photo: 'dessert', machine: 'photo', blessing: 'machine',
+  paper: 'blessing', stamped: 'paper', end: 'stamped',
+};

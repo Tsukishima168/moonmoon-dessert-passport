@@ -9,6 +9,9 @@
 .journey .play-line { min-height:88px; }
 .journey-foot { grid-column:1 / -1; display:grid; align-content:end; gap:10px; min-height:88px; }
 .journey-foot:not(:has(button)) { align-content:center; }
+.journey-row { display:flex; align-items:center; gap:12px; }
+.journey-row > .play-prev { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; min-height:52px; border:1px solid var(--member-line); border-radius:14px; }
+.journey-row > .play-next { flex:1; }
 .journey-foot p { font-size:14px; line-height:1.6; color:var(--member-muted); }
 .journey-foot .play-next { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border-radius:14px; font-size:16px; font-weight:700; }
 
@@ -124,7 +127,10 @@ button.pass-stamp { border:2px dashed #7c6422; }
 .island-title p { margin-top:9px; font-size:16px; line-height:1.55; letter-spacing:.055em; font-weight:400 }
 .island-foot { position:absolute; bottom:calc(19px + env(safe-area-inset-bottom)); width:min(100% - 48px,400px); left:50%; translate:-50% 0; text-align:center }
 .island-foot p { font-size:14px; line-height:1.5; margin-bottom:12px; font-weight:400; text-wrap:balance }
-.island-foot .play-next { transition:none; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; height:54px; border-radius:100px; background:var(--action); color:var(--on-action); font-size:18px; font-weight:700; letter-spacing:.09em }
+.island-foot .play-next { flex:1; transition:none; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; height:54px; border-radius:100px; background:var(--action); color:var(--on-action); font-size:18px; font-weight:700; letter-spacing:.09em }
+.island-actions { display:flex; align-items:center; gap:10px }
+.island-foot .play-prev { display:grid; place-items:center; flex-shrink:0; width:54px; height:54px; border-radius:50%; border:1px solid currentColor; color:inherit; background:none }
+.island-foot .play-prev:disabled { opacity:.5 }
 .island-foot .play-next:active { scale:.985 }
 .island-land, .island-photo { position:absolute; z-index:-2; max-width:none; width:100%; left:0; top:0; object-fit:cover }
 .island-land { /* 最低的腳底在圖高 83%，在按鈕上方預留空間。 */

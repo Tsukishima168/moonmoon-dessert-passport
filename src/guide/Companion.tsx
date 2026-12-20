@@ -31,7 +31,7 @@ export function Companion({ journey, onText, nextImage }: {
   journey: ReturnType<typeof useJourney>; onText: () => void; nextImage: string
 }) {
   const [returning] = useState(() => Boolean(readPass()))
-  const { frame: { scene, place: selected }, go, select, locked } = journey
+  const { frame: { scene, place: selected }, go, select, locked, back, canBack } = journey
   const step = scene === 'orbit' ? 0 : scene === 'trail' ? 2 : 1
   const greeted = scene === 'hello'
   const place = places[selected]
@@ -83,9 +83,12 @@ export function Companion({ journey, onText, nextImage }: {
         {step === 0 ? '點亮那顆星' : step === 1 ? (greeted ? '好，帶我去' : '跟牠打招呼') : '一起上島'}
         {step === 2 ? <Footprints size={19} /> : <ArrowRight size={19} />}
       </button>
-      {step === 2
-        ? <button type="button" disabled={locked} onClick={() => go('orbit')}>重看初遇</button>
-        : <button type="button" disabled={locked} onClick={() => go('mood')}>略過，直接登島</button>}
+      <div className="buddy-sub">
+        {canBack ? <button type="button" disabled={locked} onClick={back}>上一步</button> : null}
+        {step === 2
+          ? <button type="button" disabled={locked} onClick={() => go('orbit')}>重看初遇</button>
+          : <button type="button" disabled={locked} onClick={() => go('mood')}>略過，直接登島</button>}
+      </div>
     </footer>
   </section>
 }
