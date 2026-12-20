@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, X } from 'lucide-react';
-import type { InAppBrowserInfo } from '../src/lib/inAppBrowser';
+import { hasPendingRewardClaimInSearch, type InAppBrowserInfo } from '../src/lib/inAppBrowser';
 
 interface InAppBrowserLoginGuideProps {
   browser: InAppBrowserInfo;
@@ -38,6 +38,12 @@ export const InAppBrowserLoginGuide: React.FC<InAppBrowserLoginGuideProps> = ({
   };
 
   const isLine = browser.supportsLineExternalParam;
+  const hasPendingClaim =
+    typeof window !== 'undefined' &&
+    hasPendingRewardClaimInSearch(
+      (window as Window & { __PASSPORT_INITIAL_SEARCH__?: string }).__PASSPORT_INITIAL_SEARCH__ ||
+        window.location.search,
+    );
 
   const content = (
     <div className="text-left">
@@ -79,6 +85,12 @@ export const InAppBrowserLoginGuide: React.FC<InAppBrowserLoginGuideProps> = ({
           </>
         )}
       </ol>
+
+      {hasPendingClaim && (
+        <p className="mt-3 rounded-xl border border-[#D7C678] bg-[#FAF6E4] px-3.5 py-2.5 text-xs leading-6 text-[#1F2F1F]">
+          你目前正從地圖或活動連結前來領章；換到外部瀏覽器完成登入後，請再回地圖點一次領取，避免漏章。
+        </p>
+      )}
 
       <div className="mt-5 flex flex-col gap-2.5">
         {isLine && (

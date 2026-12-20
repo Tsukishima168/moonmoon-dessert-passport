@@ -144,7 +144,7 @@ export default function RedeemPage() {
                   <input
                     type="number"
                     value={passportNum}
-                    onChange={e => { setPassportNum(e.target.value); setRedeemError(null) }}
+                    onChange={e => { setPassportNum(e.target.value); setRedeemError(null); setRedeemSuccess(false) }}
                     placeholder="001"
                     min={1}
                     max={100}

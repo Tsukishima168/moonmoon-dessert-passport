@@ -77,6 +77,13 @@ export function detectInAppBrowser(userAgent: string | null | undefined): InAppB
   return null;
 }
 
+/** 偵測原始進站查詢參數是否帶有需登入後才可領取的印章／彩蛋兌換碼。 */
+export function hasPendingRewardClaimInSearch(search: string | null | undefined): boolean {
+  if (typeof search !== 'string' || !search.trim()) return false;
+  const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  return Boolean(params.get('claim_code') || params.get('claim') || params.get('reward'));
+}
+
 /**
  * 產生給「外開到 Safari／Chrome」或「複製連結」使用的安全登入網址：
  * - 移除 OAuth callback、個資、兌換碼等敏感／一次性參數與 `#hash`；

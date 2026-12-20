@@ -139,7 +139,7 @@ export default function Island(){
  <header>{closeUp?<button type="button" onClick={backToMap}>‹ 回地圖</button>:<Link to="/guide">說明首頁</Link>}<h1>月島 · {names[time]}</h1></header></div>
  <section id="talk"><div id="name"><b>Kiwimu</b></div><div id="voice" aria-live="polite"><span key={place.line}>{place.line}</span></div>
  <div id="answers">{place.more&&<Link to={place.more.to}>{place.more.label}</Link>}<a href={place.href} onClick={()=>track('guide_action_click',{guide:'island',link_name:place.cta})}>{place.cta}</a></div>
- <nav><a href="/?tab=hub">我的護照</a><Link to="/guide">全部說明</Link>{visible&&<button onClick={()=>{walletOrigin.current='island';open(true)}}>消費點數</button>}</nav>
+ <nav><a href="/?tab=hub">我的護照</a><a href="https://gacha.kiwimu.com/store?from=passport_island" onClick={()=>track('guide_action_click',{guide:'island',link_name:'來店扭蛋'})}>來店扭蛋</a><Link to="/guide">全部說明</Link>{visible&&<button onClick={()=>{walletOrigin.current='island';open(true)}}>消費點數</button>}</nav>
  </section></main>
  {visible&&<dialog ref={wallet} aria-label="會員消費點數" onClose={()=>open(false)}><button onClick={()=>wallet.current?.close()}>關閉</button>{opened&&<Wallet key={user?.id} account={user?.id||''}/>}</dialog>}
  </div>
