@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { trackEventWhenReady } from '../../analytics'
 import { GUIDES, type Guide } from './content'
-import { markDone, readDone } from './progress'
+import { markDone, readDone, resolveGuideCompletion } from './progress'
 import { SCENES } from './scenes'
 import './play.css'
 
@@ -23,7 +23,10 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
   const current = guide.steps[step]
   const done = acted.includes(step)
   const Scene = current && SCENES[guide.slug][step]
-  const following = GUIDES[(GUIDES.findIndex((item) => item.slug === guide.slug) + 1) % GUIDES.length]
+  const playableSlugs = GUIDES.filter((item) => item.slug !== 'start').map((item) => item.slug)
+  const { allDone, nextSlug } = finished
+    ? resolveGuideCompletion(playableSlugs, guide.slug, readDone())
+    : { allDone: false, nextSlug: null }
 
   useEffect(() => {
     if (!finished) return
@@ -48,7 +51,11 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
     requestAnimationFrame(() => next.current?.focus({ preventScroll: true }))
   }
 
-  const line = step === -1 ? guide.hello : finished ? guide.bye : done ? current.reply : current.say
+  const line = step === -1
+    ? guide.hello
+    : finished
+      ? (allDone ? '五個玩法都學會了！去月島逛逛，或回說明頁挑一個開始玩。' : guide.bye)
+      : done ? current.reply : current.say
   const action = (className: string, label = guide.action.label) => (
     <a className={className} href={guide.action.href} onClick={() => trackEventWhenReady('guide_action_click', { guide: guide.slug, link_name: guide.action.label, step })}>
       {label}<ArrowRight size={18} aria-hidden="true" />
@@ -69,13 +76,13 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
         {Scene
           ? <div className="play-scene" key={step}><Scene done={done} act={act} /></div>
           : <img className="play-cover" data-contain={guide.slug === 'member' || undefined} src={cover(guide.slug)} alt="Kiwimu" />}
-        {finished && <span className="play-clear"><Check size={34} aria-hidden="true" />完成</span>}
+        {finished && <span className="play-clear"><Check size={34} aria-hidden="true" />{allDone ? '全部完成' : '完成'}</span>}
       </div>
 
       <div className="play-dialog">
         <img src="/assets/guide/face.webp" alt="" width="200" height="200" />
         <div className="play-line" key={`${step}-${done}`}>
-          {step === -1 || finished ? <h1>{guide.intent}</h1> : <h2>{current.title}</h2>}
+          {step === -1 ? <h1>{guide.intent}</h1> : finished ? <h1>{allDone ? '五關試玩全部完成' : guide.intent}</h1> : <h2>{current.title}</h2>}
           <p aria-live="polite">{line}</p>
         </div>
         <div className="play-actions">
@@ -87,10 +94,15 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
             <button type="button" className="play-prev" aria-label="上一步" onClick={() => go(step - 1)}><ArrowLeft size={20} aria-hidden="true" /></button>
             <button type="button" ref={next} className={done ? 'play-next is-ready' : 'play-next'} onClick={() => go(step + 1)}>{step === total - 1 ? '完成' : '下一步'}<ArrowRight size={18} aria-hidden="true" /></button>
           </>}
-          {finished && <>
-            <Link className="play-skip" to={readDone().length >= GUIDES.length ? '/guide' : `/guide/${following.slug}`}>{readDone().length >= GUIDES.length ? '回全部說明' : '下一關'}</Link>
+          {finished && (allDone ? <>
+            <Link className="play-skip" to="/guide">回全部說明</Link>
+            <Link className="play-next is-ready" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: guide.slug, link_name: '逛月島', step })}>
+              去逛月島<ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </> : <>
+            <Link className="play-skip" to={nextSlug ? `/guide/${nextSlug}` : '/guide'}>下一關</Link>
             {action('play-next is-ready')}
-          </>}
+          </>)}
         </div>
       </div>
     </section>

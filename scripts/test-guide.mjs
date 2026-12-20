@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { MOODS, STOPS, WISHES, ENDING } from '../src/guide/journeyContent.ts';
 import { GUIDES, FAQS, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL } from '../src/guide/content.ts';
+import { resolveGuideCompletion } from '../src/guide/progress.ts';
 
 const sitemap = readFileSync('public/sitemap.xml', 'utf8');
 const pages = [{ path: '/guide', title: GUIDE_INDEX.title }, ...GUIDES.map((g) => ({ path: `/guide/${g.slug}`, title: g.title }))];
@@ -46,4 +47,12 @@ assert.equal(STOPS.length, 4);
 
 // 活動日期、獎項與機率以扭蛋活動頁為準，說明頁不能另外寫一份。
 assert.doesNotMatch(JSON.stringify([GUIDES, MOODS, STOPS, WISHES, ENDING]), /20(26|27)|\d+(\.\d+)?%|NT\$/, '說明頁不該寫死日期、機率或價格');
+// 互動五關通關判斷：最後一關完成當下（即使尚未重讀 storage）即為全完成，且下一關絕不回指 /guide/start。
+const playable = GUIDES.filter((g) => g.slug !== 'start').map((g) => g.slug);
+assert.equal(playable.length, 5, '互動教學應為 5 關');
+assert.deepEqual(resolveGuideCompletion(playable, 'quiz', []), { allDone: false, nextSlug: 'order' });
+assert.deepEqual(resolveGuideCompletion(playable, 'privacy', ['quiz', 'order', 'gacha', 'member']), { allDone: true, nextSlug: null });
+assert.deepEqual(resolveGuideCompletion(playable, 'privacy', ['quiz', 'member']), { allDone: false, nextSlug: 'order' });
+assert.notEqual(resolveGuideCompletion(playable, 'privacy', []).nextSlug, 'start');
+
 console.log(`Guide: ${pages.length} pages, ${links.length} links passed.`);
