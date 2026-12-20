@@ -105,9 +105,29 @@ function resolveSourceSiteFromRedirectHost(sourceUrl?: string): string | null {
   }
 }
 
+// GA4 會把事件裡名為 source／medium／campaign／campaign_id／term／content 的參數當成「流量來源」，
+// 一送出就把客人原本的來源（LINE、IG…）改成 hub、gacha 這類站內名稱（2026-12-18 追蹤審查）。
+// 所以送出前一律改名成 trigger_*。kiwimu 的 utils/analytics.ts 用同一套對照。
+const RESERVED_TRAFFIC_KEYS: Record<string, string> = {
+  source: 'trigger_source',
+  medium: 'trigger_medium',
+  campaign: 'trigger_campaign',
+  campaign_id: 'trigger_campaign_id',
+  term: 'trigger_term',
+  content: 'trigger_content',
+};
+
+function safeGaParams<T extends Record<string, any>>(params: T = {} as T): Record<string, any> {
+  const safe: Record<string, any> = {};
+  Object.entries(params || {}).forEach(([key, value]) => {
+    safe[RESERVED_TRAFFIC_KEYS[key] ?? key] = value;
+  });
+  return safe;
+}
+
 const withSiteId = (params?: Record<string, any>) => ({
   site_id: SITE_ID,
-  ...(params || {})
+  ...safeGaParams(params || {})
 });
 
 // Extend the Window interface to include gtag
@@ -136,8 +156,14 @@ export const trackEvent = (
   eventName: string,
   eventParams?: Record<string, any>
 ) => {
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', eventName, withSiteId(eventParams));
+  if (typeof window === 'undefined') return;
+  const send = () => window.gtag!('event', eventName, withSiteId(eventParams));
+  if (window.gtag) {
+    send();
+  } else if (isGaExpected()) {
+    // index.html 延遲 500ms 才建立 gtag：App 一掛載就送的事件（utm_landing、entrance、
+    // 掃門口 QR 的 stamp_unlocked）以前在這裡直接被丟掉。改成等 gtag 就緒再送，最多等 8 秒。
+    whenGtagReady(send, () => {}, 8000);
   } else {
     console.warn('GA4 tracking not initialized');
   }

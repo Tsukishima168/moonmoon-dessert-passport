@@ -240,12 +240,16 @@ export function performDailyCheckin(): DailyCheckinResult {
     });
     safeSetItem(STORAGE_KEY, JSON.stringify(state));
 
-    // GA4 passport_checkin event（即時，不依賴 Supabase）
+    // GA4 passport_checkin：每日簽到只在這裡送一次（即時，不依賴 Supabase）。
+    // 以前 CheckinModal 與 checkinService 也各送一次，同一次簽到被記成 3 次（2026-12-17 追蹤報告）。
     if (typeof window !== 'undefined' && window.gtag) {
         window.gtag('event', 'passport_checkin', {
             site_id: 'passport',
             checkin_type: 'daily',
-            device_id: getDeviceId(),
+            location: 'daily_online',
+            streak_count: streakCount,
+            points_awarded: pointsAwarded,
+            is_bonus_day: isBonusDay,
         });
     }
 

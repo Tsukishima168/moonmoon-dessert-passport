@@ -9,7 +9,6 @@
  */
 
 import { supabase } from './supabase';
-import { analyticsQueue } from '../utils/performance-optimization';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -137,11 +136,7 @@ export async function performCheckin(deviceId: string): Promise<CheckinResult> {
         `第 ${streakCount} 天簽到 +${pointsAwarded} 積分`,
     );
 
-    analyticsQueue.push('passport_checkin', {
-        streak_count: streakCount,
-        points_awarded: pointsAwarded,
-        is_bonus_day: isBonusDay,
-    });
+    // passport_checkin 由 passportUtils.performDailyCheckin 統一送出，這裡不再重複送
 
     return {
         success: true,

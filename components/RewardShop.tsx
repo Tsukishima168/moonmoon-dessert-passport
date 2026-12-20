@@ -59,7 +59,12 @@ interface SuccessDialogProps {
 
 // ─── 主元件 ────────────────────────────────────────────────
 
-const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
+const RewardShop: React.FC<RewardShopProps> = (props) => {
+    const { user } = useSupabaseAuth();
+    return <AccountRewards key={user?.id ?? 'guest'} {...props} />;
+};
+
+const AccountRewards: React.FC<RewardShopProps> = ({ onClose }) => {
     const { user, loading: authLoading, signInWithGoogle } = useSupabaseAuth();
     const userId = user?.id ?? null;
     // 可兌換點數 = 伺服器餘額（null = 還沒讀到／讀取失敗／訪客）
@@ -102,7 +107,10 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
 
     // 本機點數事件只更新「遊戲積分」，絕不動可兌換點數
     useEffect(() => {
-        const handler = () => setGamePoints(getPassportPointsBalance());
+        const handler = () => {
+            setGamePoints(getPassportPointsBalance());
+            setReloadKey((value) => value + 1);
+        };
 
         document.addEventListener('passport-points-updated', handler);
         return () => document.removeEventListener('passport-points-updated', handler);
@@ -130,7 +138,8 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
     }, [handleLogin, userId]);
 
     const handleConfirm = useCallback(async () => {
-        if (!pendingReward || redeeming) return;
+        if (!pendingReward || redeeming || balanceStatus !== 'ready' ||
+            serverPoints === null || serverPoints < pendingReward.pointsCost) return;
 
         if (!userId) {
             setErrorMessage('請先登入 Passport 後再兌換，避免點數與兌換紀錄不同步。');
@@ -154,7 +163,7 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
                 reward_price_changed: '兌換點數已更新，請重新整理後再試。',
                 insufficient_points: '可兌換點數不足，無法兌換此福利。每日簽到可累積可兌換點數。',
             };
-            setErrorMessage(msgMap[error?.message || ''] || '兌換失敗，請稍後再試。');
+            setErrorMessage(Object.hasOwn(msgMap, error?.message || '') ? msgMap[error?.message || ''] : '兌換未完成，請稍後再試；若持續發生，請聯繫月島協助。');
             setRedeeming(false);
             setPendingReward(null);
             // 餘額或價格與伺服器對不上時，重讀伺服器餘額，畫面才不會停在過期的數字
@@ -172,7 +181,7 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
         setSuccessRedemption(data.redemption);
         setRedeeming(false);
         setPendingReward(null);
-    }, [pendingReward, redeeming, userId]);
+    }, [pendingReward, redeeming, userId, balanceStatus, serverPoints]);
 
     const filteredRewards = REDEEMABLE_ITEMS.filter(r =>
         filter === 'all' ? true : r.category === filter
@@ -260,7 +269,7 @@ const RewardShop: React.FC<RewardShopProps> = ({ onClose }) => {
                             onClick={() => setFilter(type)}
                             className={`flex-1 py-2 rounded-xl border-2 text-[13px] cursor-pointer transition-all ${
                                 filter === type
-                                    ? 'border-brand-black bg-brand-lime font-bold text-brand-black'
+                                    ? 'border-brand-black bg-brand-gold font-bold text-brand-black'
                                     : 'border-gray-200 bg-white font-medium text-gray-400 hover:border-gray-300'
                             }`}
                         >

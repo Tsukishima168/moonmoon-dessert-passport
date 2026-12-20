@@ -1,8 +1,10 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import tailwindcss from '@tailwindcss/vite';
+import { guideStaticPages } from './src/guide/staticPages';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
@@ -20,7 +22,9 @@ export default defineConfig(({ mode }) => {
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
             if (/node_modules\/(react|react-dom|react-router|react-router-dom)\//.test(id)) return 'vendor-react';
-            if (/node_modules\/(@supabase|@line)\//.test(id)) return 'vendor-supabase-line';
+            // @line/liff 不放進手動分組：分組會讓入口 chunk 靜態 import 它，SDK 就回到首屏。
+            // 交給動態 import() 自然切出獨立 chunk（見 guard-liff-lazy-loading）。
+            if (/node_modules\/@supabase\//.test(id)) return 'vendor-supabase';
             if (id.includes('node_modules/lucide-react/')) return 'vendor-icons';
             return undefined;
           },
@@ -30,6 +34,41 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'guard-liff-lazy-loading',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          // 每次 build 都檢查：從入口 chunk 靜態可達的 chunk 裡不能出現 LINE SDK。
+          // manualChunks 的共用分組可能讓 SDK 悄悄回到首屏。
+          const visited = new Set<string>();
+          const visit = (fileName: string) => {
+            if (visited.has(fileName)) return;
+            visited.add(fileName);
+            const chunk = bundle[fileName];
+            if (!chunk || chunk.type !== 'chunk') return;
+            if (chunk.code.includes('LIFF_STORE:')) {
+              this.error(`LINE SDK must remain lazy: ${fileName}`);
+            }
+            chunk.imports.forEach(visit);
+          };
+          Object.values(bundle).forEach((chunk) => {
+            if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName);
+          });
+        },
+      },
+      {
+        name: 'guide-static-pages',
+        apply: 'build',
+        // 每篇說明各有一份 HTML：貼到 LINE／IG 時，預覽才會顯示那一篇的標題，而不是會員中心。
+        writeBundle({ dir }) {
+          const outDir = dir ?? 'dist';
+          const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+          guideStaticPages(template).forEach(({ file, html }) => {
+            fs.mkdirSync(path.dirname(path.join(outDir, file)), { recursive: true });
+            fs.writeFileSync(path.join(outDir, file), html);
+          });
+        },
+      },
       ...(!disablePwa ? [VitePWA({
         injectRegister: false,
         registerType: 'prompt',
@@ -54,6 +93,16 @@ export default defineConfig(({ mode }) => {
           //   - 自動覆蓋 encoded variants（?%63ode= 規避列舉式 regex）
           //   - 自動覆蓋未來新增的敏感 query（token / session / 其他 callback param）
           //   - 唯一代價：?utm_source 之類 tracking 也走 network，但這類用戶本來就該拿最新版
+          // 說明頁與非首頁懶載入路由看到才下載，不預先存進每個人的手機。
+          globIgnores: [
+            'guide/**',
+            'assets/guide/**',
+            'assets/GuidePage-*',
+            'assets/Island-*',
+            'assets/RedeemPage-*',
+            'assets/PassportPage-*',
+            'assets/JoinPage-*',
+          ],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\?/],
           globPatterns: ['**/*.{css,js,html,svg,png,jpg,jpeg,webp,ico,txt,woff,woff2}'],

@@ -1,0 +1,98 @@
+.annan-game{--deep:#1F2F1F;--green:#304F2F;--cream:#F5F0E8;--gold:#D7C678;--soft:#5F6856}
+.annan-game[data-sky=morning]{--island:url(/assets/guide/island/island-morning.webp)}
+.annan-game[data-sky=noon]{--island:url(/assets/guide/island/island-noon.webp)}
+.annan-game[data-sky=night]{--island:url(/assets/guide/island/island-night.webp)}
+.annan-game *{box-sizing:border-box;margin:0;min-width:0}
+.annan-game{font:16px/1.6 var(--font-sans);background:var(--deep);color:var(--deep)}
+.annan-game button,.annan-game a{font:inherit;cursor:pointer;background:none;color:inherit;border:0;min-height:44px;min-width:44px;text-decoration:none;touch-action:manipulation}
+.annan-game :focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.annan-game main{height:calc(100dvh - var(--ku-rail-height));min-height:490px;margin:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--cream);max-width:1600px}
+.annan-game #stage header{position:absolute;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:center;color:var(--cream);font-size:13px;font-weight:650}
+.annan-game #talk{position:relative;padding:20px max(22px,6vw) max(2px,env(safe-area-inset-bottom));background:var(--cream)}
+.annan-game #name{display:flex;align-items:center;justify-content:space-between;color:var(--green)}
+.annan-game #name b{font-size:16px;letter-spacing:.05em}
+.annan-game #name b:before{content:'';display:inline-block;width:13px;height:13px;border-radius:50%;box-shadow:-4px 3px var(--green);margin:0 11px 3px 4px;transform:rotate(-22deg)}
+.annan-game #voice{min-height:3.55em;margin:8px 0 14px;font-size:clamp(17px,4.6vw,21px);font-weight:550;line-height:1.6;letter-spacing:.015em}
+.annan-game #voice span{display:block;animation:annan-say .3s ease-out both}
+@keyframes annan-say{from{opacity:.3}to{opacity:1}}
+.annan-game #answers,.annan-game nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.annan-game #answers>*{display:grid;place-items:center;font-weight:650;font-size:15px;padding:0 10px;border-radius:30px;min-height:48px}
+.annan-game #answers>*:last-child{background:var(--deep);color:var(--cream);flex:1}
+.annan-game nav{margin-top:12px;border-top:1px solid #304f2f24}
+.annan-game nav button{font-size:14px;color:var(--soft);font-weight:550}
+.annan-game #stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 50% 42%,#2f4b38 0%,var(--deep) 100%)}
+.annan-game #art{position:absolute;inset:0;container-type:size;overflow:hidden}
+.annan-game #art:before{content:'';position:absolute;inset:-12%;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(10px) brightness(.9)}
+.annan-game .chart{position:absolute;width:min(108cqw,78cqh);aspect-ratio:2/3;left:50%;top:50%;transform:translate(-50%,-50%)}
+.annan-game .garden{position:absolute;inset:0;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);overflow:hidden}
+.annan-game .walker{position:absolute;z-index:1;left:58.6%;top:79.8%;width:24%;transform:translate(-50%,-91%)}
+.annan-game .walker canvas{width:100%;display:block;position:relative}
+.annan-game .walker:before{content:'';position:absolute;inset:86% 8% 3% 16%;background:radial-gradient(ellipse,#1f2f1f80,transparent 70%)}
+.annan-game[data-sky=morning] .walker:before{inset:86% -40% 1% -4%;background:radial-gradient(ellipse 46% 42% at 48% 52%,#1f2f1f66,transparent)}
+.annan-game .garden i{position:absolute;pointer-events:none}
+.annan-game .leaves{inset:0;background-image:var(--island);background-position:center;background-size:cover;background-repeat:no-repeat;clip-path:polygon(86% 90%,93% 81%,100% 78%,100% 100%,73% 100%);transform-origin:98% 100%;animation:annan-breeze 7s ease-in-out infinite alternate}
+.annan-game .ripple{left:35%;top:89%;width:20%;height:.4%;background:var(--cream);border-radius:100%;box-shadow:12px 6px var(--cream),-10px 11px var(--gold);animation:annan-river 4s ease-in-out infinite alternate}
+.annan-game .mist,.annan-game .fireflies{display:none}
+.annan-game[data-sky=morning] .mist{display:block;inset:16% -30% 46%;background:radial-gradient(ellipse 32% 22% at 26% 34%,#fffaf0a6,transparent),radial-gradient(ellipse 38% 18% at 72% 62%,#fffaf08c,transparent);animation:annan-mist 16s ease-in-out infinite alternate}
+.annan-game[data-sky=night] #art:before{filter:brightness(.95) blur(10px)}
+.annan-game[data-sky=night] .garden{filter:brightness(1.16) contrast(1.04)}
+.annan-game[data-sky=night] .walker canvas{filter:brightness(.95) saturate(.88)}
+.annan-game[data-sky=night] .glow{inset:0;background:radial-gradient(ellipse 17% 10% at 25% 43%,#ffd27a80,transparent),radial-gradient(ellipse 13% 7% at 79% 47.5%,#ffd27a66,transparent);mix-blend-mode:screen;animation:annan-light 5s ease-in-out infinite alternate}
+.annan-game[data-sky=night] .fireflies{display:block;width:5px;height:5px;border-radius:50%;left:36%;top:60%;background:#ffe9a8;box-shadow:0 0 8px 2px #ffd27a,30px -46px 5px 0 #ffd27a99,-46px 34px 5px 0 #ffd27a99,92px -18px 5px 0 #ffd27a99,130px 40px 6px 0 #ffd27a99,58px -110px 5px 0 #ffd27a99;animation:annan-fly 9s ease-in-out infinite alternate}
+@keyframes annan-mist{to{transform:translateX(16%)}}
+@keyframes annan-fly{0%{opacity:.25;transform:none}40%{opacity:.95}70%{opacity:.4}to{opacity:.9;transform:translate(18px,-26px)}}
+@keyframes annan-light{from{opacity:.45}to{opacity:1}}
+@keyframes annan-breeze{to{transform:rotate(-2deg)}}
+@keyframes annan-river{from{opacity:.12;transform:scaleX(.6)}to{opacity:.52;transform:translateX(16%)}}
+.annan-game #stage header{background:linear-gradient(#1f2f1fed,#1f2f1f99 48%,transparent);padding:0 16px 15px;pointer-events:none}
+.annan-game #stage header a{pointer-events:auto}
+.annan-game #stage header h1{font:inherit}
+.annan-game #stage header:after{content:'';width:52px}
+.annan-game .chart button{z-index:2;position:absolute;width:34%;height:19%;transform:translate(-50%,-81%);display:flex;align-items:end;justify-content:center;padding:0}
+.annan-game .chart button span{display:block;padding:3px 11px;white-space:nowrap;border-radius:20px;font-size:clamp(12px,2.5cqh,16px);font-weight:650;background:var(--deep);color:var(--cream)}
+.annan-game .chart button[aria-pressed=true] span{background:var(--cream);color:var(--deep)}
+.annan-game .chart button[aria-pressed=true] span:before{content:'✦ ';content:'✦ '/'';color:var(--green)}
+.annan-game #talk{padding-top:12px}
+.annan-game #voice{min-height:3.2em;margin:3px 0 10px;text-wrap:pretty}
+.annan-game nav{margin-top:6px}
+.annan-game a{display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+@media(max-height:650px){.annan-game #talk{padding:6px 14px 0}.annan-game #voice{font-size:15px;margin:1px 0 4px}.annan-game nav{margin:0}.annan-game .chart button span{padding:2px 7px}}
+@media(min-width:900px),(orientation:landscape) and (max-height:550px){
+ .annan-game main{grid-template-columns:min(56%,76dvh) 1fr;grid-template-rows:1fr;min-height:300px}
+ .annan-game #talk{align-self:center;width:min(100%,600px);margin:auto;padding:0 9%}
+ .annan-game #voice{margin:16px 0}
+}
+@media(prefers-reduced-motion:reduce){.annan-game *{animation:none!important;transition:none!important}}
+.annan-game dialog{position:fixed;inset:0;margin:auto;width:min(92vw,400px);max-height:85dvh;padding:22px;background:var(--cream);color:var(--deep);border:none;border-radius:16px}
+.annan-game dialog::backdrop{background:#1f2f1fcc}
+.annan-game dialog button{display:block;width:100%;padding:8px;background:var(--green);color:var(--cream);margin:8px 0;border-radius:6px}
+.annan-game dialog button:disabled{background:#5f6856}
+
+/* 走完再切近景。沿用同一組按鈕，保留鍵盤焦點與改道能力。 */
+.annan-game .visit{display:none}
+.annan-game #stage header button{pointer-events:auto;font-weight:650}
+.annan-game #stage[data-inside] .chart{
+ inset:0;width:100%;height:100%;transform:none;aspect-ratio:auto;
+ display:grid;grid-template-columns:repeat(4,1fr);align-items:end;
+ background:var(--deep);padding:0 6px 6px
+}
+.annan-game #stage[data-inside] .garden{visibility:hidden}
+.annan-game #stage[data-inside] .visit{
+ position:absolute;inset:0 0 40px;display:grid;place-items:center;overflow:hidden;
+ background:var(--deep)
+}
+.annan-game .visit img{
+ position:absolute;display:block;width:min(100cqh,128cqw);height:auto;max-width:none;aspect-ratio:1;
+ mask-image:linear-gradient(transparent,#000 21% 85%,transparent),linear-gradient(90deg,transparent,#000 12% 88%,transparent);
+ mask-composite:intersect
+}
+.annan-game #stage[data-inside] .chart button{
+ position:relative;left:auto!important;top:auto!important;width:100%;height:46px;
+ transform:none;align-items:center
+}
+.annan-game #stage[data-inside] .chart button span{font-size:clamp(12px,3.4cqw,16px);padding:4px 6px}
+.annan-game #stage[data-inside] .chart button span:before{content:none}
+@media(prefers-reduced-motion:no-preference){
+ .annan-game #stage[data-inside] .visit img{animation:moon-enter .58s ease-out both}
+}
+@keyframes moon-enter{from{opacity:.25;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
