@@ -206,7 +206,7 @@ const PwaInstallPrompt: React.FC = () => {
   if (needRefresh) {
     return (
       <div className="fixed inset-x-0 bottom-0 z-80 flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-        <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[24px] border border-[#D8D7C4] bg-white/95 p-2 pl-4 shadow-[0_8px_28px_#1F2F1F26] backdrop-blur-md" role="status" aria-live="polite">
+        <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[24px] border border-[#D8D7C4] bg-white p-2 pl-4 shadow-[0_8px_28px_#1F2F1F26] backdrop-blur-md" role="status" aria-live="polite">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand-black bg-brand-gold">
             <RefreshCw className="h-5 w-5 text-brand-black" />
           </div>
@@ -264,7 +264,7 @@ const PwaInstallPrompt: React.FC = () => {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-80 flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-      <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[24px] border border-[#D8D7C4] bg-white/95 p-2 pl-4 shadow-[0_8px_28px_#1F2F1F26] backdrop-blur-md">
+      <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[24px] border border-[#D8D7C4] bg-white p-2 pl-4 shadow-[0_8px_28px_#1F2F1F26] backdrop-blur-md">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand-black bg-brand-gold">
           {isNativeInstall ? (
             <Smartphone className="h-5 w-5 text-brand-black" />
