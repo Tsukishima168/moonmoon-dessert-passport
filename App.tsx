@@ -233,11 +233,9 @@ const Header = ({
         </div>
 
         {supabaseUser ? (
-          <div className="flex items-center bg-white border border-brand-black rounded-full px-2 py-1 shadow-[2px_2px_0px_black] ml-1 gap-2">
-            <button type="button" aria-label={signingOut ? '登出中' : '登出'} disabled={signingOut} onClick={async () => { setSigningOut(true); try { await supabaseSignOut(); } finally { setSigningOut(false); } }} className="flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-brand-black transition-colors">
-              <LogOut size={12} /> <span className="hidden sm:inline">登出</span>
+            <button type="button" aria-label={signingOut ? '登出中' : '登出'} disabled={signingOut} onClick={async () => { setSigningOut(true); try { await supabaseSignOut(); } finally { setSigningOut(false); } }} className="flex items-center gap-1.5 text-xs bg-white border border-brand-black text-brand-black ml-1 px-3 py-2 min-h-11 rounded-full font-bold hover:bg-brand-cream transition-colors disabled:opacity-65">
+              <LogOut size={14} /> {signingOut ? '登出中…' : '登出'}
             </button>
-          </div>
         ) : (
           <button
             type="button"
