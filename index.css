@@ -386,12 +386,6 @@ html {
 aside.ku-universe-rail {
   --ku-nav-font: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', system-ui, sans-serif;
 }
-/* 320px 時「更多 ＋」只剩約 2px 空間，字稍寬就折行；把最後一欄加寬到 72px。
-   不強制 nowrap：客人把文字放大到 200% 時要能折行，頁面才不會橫向溢出。 */
-@media (max-width: 640px) {
-  aside .ku-universe-rail__nav:not(.ku-universe-rail__nav--more-current) { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(72px, .72fr); }
-}
-
 .member-timeline li {
   position: relative;
   margin-left: 7px;
@@ -415,3 +409,19 @@ aside.ku-universe-rail {
   .member-timeline li { animation: history-enter .25s ease-out backwards }
 }
 @keyframes history-enter { from { opacity: 0; transform: translateX(-6px) } }
+
+/* 逛月島與直接購買各自保留入口，窄螢幕的更多按鈕使用圖示和讀屏名稱。 */
+@media (max-width: 640px) {
+  aside.ku-universe-rail .ku-universe-rail__nav {
+    grid-template-columns: 1fr .85fr 1fr 1fr minmax(80px, 1fr);
+  }
+  aside.ku-universe-rail .ku-universe-rail__nav > :is(a, button) {
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 439px) {
+  aside.ku-universe-rail .ku-universe-rail__nav {
+    grid-template-columns: 1fr .85fr 1fr 1fr 44px;
+  }
+  aside.ku-universe-rail .ku-more-label { display: none; }
+}

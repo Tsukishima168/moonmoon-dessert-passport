@@ -107,7 +107,7 @@ export interface DailyCheckinResult {
     isBonusDay: boolean;
 }
 
-export function getPassportState(): PassportState {
+export function getPassportState(requireReadable = false): PassportState {
     try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
@@ -126,6 +126,7 @@ export function getPassportState(): PassportState {
             };
         }
     } catch (error) {
+        if (requireReadable) throw error;
         console.error('Error reading passport state:', error);
     }
 
@@ -158,19 +159,28 @@ function checkAchievements(state: PassportState): string[] {
     return newUnlockedIds;
 }
 
-export function unlockStamp(stampId: string): string[] {
-    const state = getPassportState();
-    let newAchievements: string[] = [];
+export type StampResult =
+    | { status: 'added'; achievements: string[] }
+    | { status: 'duplicate' | 'unsaved' };
 
-    if (!state.unlockedStamps.includes(stampId)) {
+export const STAMP_UNSAVED = '這次沒能儲存印章。請確認瀏覽器允許儲存資料，再試一次。';
+export const STAMP_DUPLICATE = '這枚印章已在你的護照裡。';
+
+export function unlockStamp(stampId: string): StampResult {
+    let achievements: string[];
+    try {
+        // A failed read must not overwrite the existing passport with an empty one.
+        const state = getPassportState(true);
+        if (state.unlockedStamps.includes(stampId)) return { status: 'duplicate' };
         state.unlockedStamps.push(stampId);
         state.lastUpdatedAt = Date.now();
-        newAchievements = checkAchievements(state);
-        safeSetItem(STORAGE_KEY, JSON.stringify(state));
-        emitStampUnlockedEvent(stampId);
+        achievements = checkAchievements(state);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+        return { status: 'unsaved' };
     }
-
-    return newAchievements;
+    emitStampUnlockedEvent(stampId);
+    return { status: 'added', achievements };
 }
 
 export function markRewardRedeemed(tierId: string): void {

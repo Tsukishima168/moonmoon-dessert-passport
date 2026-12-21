@@ -5,12 +5,14 @@ import { Sparkles, BookOpen, ArrowUpRight, LogIn, LogOut, CircleAlert, X } from 
 import { PassportTab, Screen } from './types';
 import { BRANDING } from './constants';
 import PassportScreen from './PassportScreen';
-import LoadingScreen from './components/LoadingScreen';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
 import { InAppBrowserLoginGuide } from './components/InAppBrowserLoginGuide';
 import { isSsoBrokerMode } from './src/lib/ssoBroker';
 import {
   unlockStamp,
+  getPassportState,
+  STAMP_UNSAVED,
+  STAMP_DUPLICATE,
   getUnlockedStampCount,
   handleIncomingPointsSync
 } from './passportUtils';
@@ -18,16 +20,13 @@ import { consumeMbtiClaim } from './mbtiClaim';
 import { consumeRewardClaim, resolveRewardClaimTarget } from './rewardClaim';
 import { trackUserEvent } from './src/lib/eventTracker';
 import { saveStoredMbtiResult } from './src/lib/mbtiResult';
-import { syncAttributionFromUrl } from './src/lib/attribution';
 import {
   trackEvent,
   trackEventWhenReady,
   trackDessertView,
   trackButtonClick,
   trackTimeSpent,
-  trackEntranceSource,
-  buildUtmUrl,
-  trackUtmLanding
+  buildUtmUrl
 } from './analytics';
 
 type PassportWindow = Window & {
@@ -353,23 +352,14 @@ function App() {
   } = useSupabaseAuth();
   const [screen, setScreen] = useState<Screen>(getInitialScreen);
   const [passportTab, setPassportTab] = useState<PassportTab>(getInitialPassportTab);
-  const [loading, setLoading] = useState(true);
-  const [appNotice, setAppNotice] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
+  const [appNotice, setAppNotice] = useState<{ tone: 'success' | 'error' | 'info'; message: string } | null>(null);
   const prevScreenRef = useRef<Screen | null>(null);
   const skipInitialTrackingUrlSyncRef = useRef(isPureTrackingEntry());
   const [isBrokerEntry] = useState(isInitialSsoBrokerEntry);
   const [passportCoverNumber] = useState(getOrCreatePassportCoverNumber);
 
-  // Initial Loading Simulation
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 1500); // 1.5s for brand impact
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!appNotice) {
+    if (!appNotice || appNotice.tone === 'error') {
       return;
     }
 
@@ -446,22 +436,7 @@ function App() {
     window.scrollTo(0, 0);
   };
 
-  // GA4：記錄進入來源（所有 UTM 皆發送 entrance_scan），方便依放置位置分析
-  useEffect(() => {
-    const initialSearch = getInitialUrlSearch();
-    // R4: 同步 kw_attr 第一接觸歸因 cookie（from／utm_source），供 R3 的 source_site 判定
-    // 在 OAuth 整頁導覽之後仍讀得到（見 analytics.ts trackAuthConversion）。
-    syncAttributionFromUrl(initialSearch);
-    trackUtmLanding(initialSearch);
-    const params = new URLSearchParams(initialSearch);
-    const utmSource = params.get('utm_source');
-    const utmMedium = params.get('utm_medium') || 'qr';
-    const utmCampaign = params.get('utm_campaign');
-    if (utmSource) {
-      trackEntranceSource(utmSource, utmMedium, utmCampaign || undefined);
-    }
-  }, []);
-
+  const stampEntryHandled = useRef(false);
   // Handle URL parameters for stamp unlocking (QR codes, MBTI claims, etc.)
   useEffect(() => {
     const params = getInitialUrlParams();
@@ -487,8 +462,25 @@ function App() {
       return;
     }
 
+    if (stampEntryHandled.current) return;
+    stampEntryHandled.current = true;
     void (async () => {
       let stampUnlocked = false;
+      const addStamp = (id: string, claimed = false) => {
+        const result = unlockStamp(id);
+        if (result.status === 'added') {
+          stampUnlocked = true;
+          return true;
+        }
+        if (result.status === 'unsaved') {
+          setAppNotice({ tone: 'error', message: claimed
+            ? '已受理領取，但這台裝置無法保存印章。請保留原活動紀錄，聯繫月島協助。'
+            : STAMP_UNSAVED });
+        } else if (!stampUnlocked) {
+          setAppNotice({ tone: 'info', message: STAMP_DUPLICATE });
+        }
+        return false;
+      };
 
       // Debug mode: unlock all stamps（僅開發建置；見上方 isDebugAllStamps）
       if (isDebugAllStamps) {
@@ -525,18 +517,15 @@ function App() {
         };
 
         const stampId = unlockMap[unlockParam];
-        if (stampId) {
-          unlockStamp(stampId);
+        if (Object.hasOwn(unlockMap, unlockParam) && addStamp(stampId)) {
           trackEvent('stamp_unlocked', {
             stamp_id: stampId,
             method: 'qr_code',
             unlock_param: unlockParam
           });
           trackUserEvent('stamp_earned', { stamp_id: stampId, method: 'qr_code' });
-          stampUnlocked = true;
         }
       }
-
 
 
       // MBTI Auto-Unlock (Direct Redirect)
@@ -550,8 +539,6 @@ function App() {
         const upperType = mbtiType.toUpperCase();
 
         if (validTypes.includes(upperType)) {
-          unlockStamp('quiz_completed');
-
           try {
             saveStoredMbtiResult({
               mbtiType: upperType,
@@ -562,63 +549,44 @@ function App() {
             console.error('Failed to save MBTI result', e);
           }
 
-          trackEvent('stamp_unlocked', {
-            stamp_id: 'quiz_completed',
-            method: 'auto_unlock_url',
-            mbti_result: upperType
-          });
-          trackUserEvent('stamp_earned', { stamp_id: 'quiz_completed', method: 'mbti', mbti_type: upperType });
-
-          stampUnlocked = true;
+          if (addStamp('quiz_completed')) {
+            trackEvent('stamp_unlocked', { stamp_id: 'quiz_completed', method: 'auto_unlock_url', mbti_result: upperType });
+            trackUserEvent('stamp_earned', { stamp_id: 'quiz_completed', method: 'mbti', mbti_type: upperType });
+          }
         }
       }
 
-      // Legacy stamp parameter support (for backward compatibility)
-      if (stampParam) {
-        // Auto-unlock stamp based on URL parameter
-        if (stampParam === 'quiz') {
-          unlockStamp('quiz_completed');
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'quiz_completed', source: 'url' });
-          stampUnlocked = true;
-        } else if (stampParam === 'mbti_complete' || stampParam === 'mbti') {
-          unlockStamp('quiz_completed');
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'quiz_completed', source: 'url' });
-          stampUnlocked = true;
-        } else if (stampParam === 'secret1') {
-          unlockStamp('secret_qr_1');
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'secret_qr_1', source: 'qr_scan' });
-          stampUnlocked = true;
-        } else if (stampParam === 'secret2') {
-          unlockStamp('secret_qr_2');
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'secret_qr_2', source: 'qr_scan' });
-          stampUnlocked = true;
-        } else if (stampParam === 'order') {
-          unlockStamp('order_with_staff');
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'order_with_staff', source: 'qr_scan' });
-          stampUnlocked = true;
-        }
+      const legacyStamps: Record<string, string> = {
+        quiz: 'quiz_completed', mbti_complete: 'quiz_completed', mbti: 'quiz_completed',
+        secret1: 'secret_qr_1', secret2: 'secret_qr_2', order: 'order_with_staff',
+      };
+      if (stampParam && Object.hasOwn(legacyStamps, stampParam)) {
+        const id = legacyStamps[stampParam];
+        if (addStamp(id)) trackEvent('stamp_auto_unlocked', { stamp_id: id, source: id === 'quiz_completed' ? 'url' : 'qr_scan' });
       }
 
       // MBTI claim handling
       if (claimParam) {
         const result = await consumeMbtiClaim(claimParam);
         if (result.ok) {
-          unlockStamp('quiz_completed');
+          const added = addStamp('quiz_completed', true);
           saveStoredMbtiResult({
             mbtiType: result.mbtiType,
             variant: result.variant === 'A' || result.variant === 'T' ? result.variant : null,
             source: 'mbti_claim',
           });
-          trackEvent('stamp_auto_unlocked', { stamp_id: 'quiz_completed', source: 'mbti_claim' });
+          if (added) trackEvent('stamp_auto_unlocked', { stamp_id: 'quiz_completed', source: 'mbti_claim' });
           trackEvent('stamp_claim', { status: 'success', source: 'mbti_claim' });
-          trackUserEvent('stamp_earned', {
+          if (added) trackUserEvent('stamp_earned', {
             stamp_id: 'quiz_completed',
             method: 'mbti_claim',
             mbti_type: result.mbtiType,
             variant: result.variant,
           });
-          stampUnlocked = true;
         } else if ('reason' in result) {
+          setAppNotice({ tone: 'error', message: result.reason === 'invalid_or_used'
+            ? '領取連結無效或已使用，請先查看我的集章。'
+            : '暫時無法確認領取結果，請查看我的集章，稍後再從原測驗頁重試。' });
           trackEvent('stamp_claim_failed', { reason: result.reason });
           trackEvent('stamp_claim', { status: 'failed', reason: result.reason });
         }
@@ -648,9 +616,9 @@ function App() {
             if (errorReason === 'invalid_or_used') {
               clearPendingRewardClaim();
               // Check if already unlocked locally
-              const currentState = JSON.parse(localStorage.getItem('moonmoon_passport') || '{}');
+              const currentState = getPassportState();
               if (currentState.unlockedStamps?.includes(rewardTarget.stampId)) {
-                stampUnlocked = true; // Already have it, just open passport
+                setAppNotice({ tone: 'info', message: STAMP_DUPLICATE });
               } else {
                 setAppNotice({
                   tone: 'error',
@@ -677,19 +645,18 @@ function App() {
           } else {
             // Success
             clearPendingRewardClaim();
-            unlockStamp(rewardTarget.stampId);
-            trackEvent('stamp_auto_unlocked', { stamp_id: rewardTarget.stampId, source: 'reward_claim', reward_id: rewardParam });
+            const added = addStamp(rewardTarget.stampId, true);
+            if (added) trackEvent('stamp_auto_unlocked', { stamp_id: rewardTarget.stampId, source: 'reward_claim', reward_id: rewardParam });
             trackEvent('stamp_claim', {
               status: 'success',
               source: 'reward_claim',
               reward_id: rewardParam,
               stamp_id: rewardTarget.stampId,
             });
-            setAppNotice({
+            if (added) setAppNotice({
               tone: 'success',
               message: `成功領取「${rewardTarget.stampName}」徽章。`,
             });
-            stampUnlocked = true;
           }
         }
       }
@@ -702,7 +669,7 @@ function App() {
         });
 
         // Open passport to show the unlocked stamp
-        prevScreenRef.current = screen;
+        prevScreenRef.current = 'landing';
         setPassportTab('hub');
         setScreen('passport');
       }
@@ -722,6 +689,7 @@ function App() {
   };
 
   const closePassport = () => {
+    setAppNotice(null);
     setScreen(prevScreenRef.current || 'landing');
     trackEvent('passport_closed');
   };
@@ -734,8 +702,6 @@ function App() {
         <SsoBrokerScreen />
       ) : (
         <>
-      {loading && <LoadingScreen />}
-
       {/* Google Login is now inside <Header /> */}
 
       <Header currentScreen={screen} passportCoverNumber={passportCoverNumber} onHomeClick={goHome} />
@@ -744,12 +710,12 @@ function App() {
         <div className="fixed top-[calc(var(--ku-rail-height)+6rem)] left-1/2 z-70 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 px-1">
           <div
             className={`flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-[0_8px_28px_#1F2F1F26] ${
-              appNotice.tone === 'success'
+              appNotice.tone !== 'error'
                 ? 'border-[#D8D7C4] bg-brand-gold text-brand-black'
                 : 'border-red-200 bg-red-50 text-red-700'
             }`}
           >
-            {appNotice.tone === 'success' ? (
+            {appNotice.tone !== 'error' ? (
               <Sparkles size={18} className="mt-0.5 shrink-0" />
             ) : (
               <CircleAlert size={18} className="mt-0.5 shrink-0" />

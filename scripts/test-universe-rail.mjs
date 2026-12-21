@@ -65,12 +65,14 @@ const button = tree => nodes(tree).find(n => n.type === 'button');
 const panel = tree => nodes(tree).find(n => n.props?.id === 'fixture-menu');
 const anchors = tree => nodes(tree).filter(n => n.type === 'a');
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
-const bases = { kiwimu: 'https://kiwimu.com/', passport: 'https://passport.kiwimu.com/', map: 'https://map.kiwimu.com/', gacha: 'https://gacha.kiwimu.com/', shop: 'https://map.kiwimu.com/menu' };
-const order = ['kiwimu', 'passport', 'map', 'gacha', 'shop'];
+const bases = { kiwimu: 'https://kiwimu.com/', passport: 'https://passport.kiwimu.com/', map: 'https://map.kiwimu.com/', gacha: 'https://gacha.kiwimu.com/', shop: 'https://shop.kiwimu.com/' };
+const order = ['kiwimu', 'map', 'shop', 'gacha', 'passport'];
 
 // 1. Six links per site, hrefs keep the current contract, forest opens a new tab safely.
 for (const id of order) {
   reset({ currentSite: id }); const tree = render(), links = anchors(tree);
+  equal(links.slice(0, 5).map(text), ['人格測驗', '逛月島', '直接購買', '扭蛋遊戲', '我的護照']);
+  equal(links.filter(n => n.props.className.includes('__secondary')).map(text).slice(0, 1), ['扭蛋遊戲']);
   equal(links.length, 6, 'Five site links plus one exhibition');
   equal(links.filter(n => n.props['aria-current'] === 'page').length, 1);
   links.slice(0, 5).forEach((link, index) => { const key = order[index]; equal(link.props.href, key === id ? bases[key] : bases[key] + '?from=' + id + '_universe_rail'); });
@@ -82,16 +84,16 @@ equal(anchors(render()).map(n => n.props.href), [...order.map(key => bases[key] 
 reset({ currentSite: 'map', fromParam: 'Bad Value!' });
 equal(anchors(render())[0].props.href, 'https://kiwimu.com/?from=map_universe_rail', 'an invalid fromParam falls back to the default');
 
-// 2. The "更多" button names the current site when map/gacha live inside it.
-for (const [id, label] of [['map', '島嶼地圖'], ['gacha', '遊戲中心']]) {
+// 2. The "更多" button names the current site when gacha lives inside it.
+for (const [id, label] of [['gacha', '扭蛋遊戲']]) {
   reset({ currentSite: id }); let tree = render(); let b = button(tree);
   equal(text(b), `${label} ＋`); equal(b.props['aria-label'], `更多站點，目前在${label}`); equal(b.props.className, 'ku-universe-rail__more is-current'); equal(b.props['aria-expanded'], false);
   ok(nodes(tree).find(n => n.type === 'nav').props.className.includes('ku-universe-rail__nav--more-current'));
   b.props.onClick(); tree = render(); b = button(tree); equal(text(b), `${label} −`); equal(b.props['aria-expanded'], true); equal(b.props['aria-label'], `更多站點，目前在${label}`);
 }
-for (const id of ['kiwimu', 'passport', 'shop']) {
+for (const id of ['kiwimu', 'map', 'passport', 'shop']) {
   reset({ currentSite: id }); const tree = render(), b = button(tree);
-  equal(text(b), '更多 ＋'); equal(b.props['aria-label'], undefined); equal(b.props.className, 'ku-universe-rail__more');
+  equal(text(b), '更多 ＋'); equal(b.props['aria-label'], '更多站點'); equal(b.props.className, 'ku-universe-rail__more');
   ok(!nodes(tree).find(n => n.type === 'nav').props.className.includes('--more-current'));
 }
 
@@ -99,7 +101,7 @@ for (const id of ['kiwimu', 'passport', 'shop']) {
 reset({ currentSite: 'passport' }); let tree = render(); equal(button(tree).props['aria-controls'], undefined);
 button(tree).props.onClick(); tree = render(); equal(button(tree).props['aria-expanded'], true); equal(panel(tree).props.style.maxHeight, 779);
 equal(tree.props.className, 'ku-universe-rail is-menu-open');
-equal(anchors(panel(tree)).map(text), ['島嶼地圖', '遊戲中心', '森林展覽 ↗臺灣森林冠層・另開分頁']);
+equal(anchors(panel(tree)).map(text), ['扭蛋遊戲', '森林展覽 ↗臺灣森林冠層・另開分頁']);
 equal(docEvents.get('keydown').capture, true, 'Esc is handled on document in the capture phase');
 equal(winEvents.has('keydown'), false);
 let prevented = false, stopped = false;
@@ -131,7 +133,7 @@ events.forEach(([, d], index) => {
 width = 800; events.length = 0; anchors(tree)[0].props.onClick({}); equal(events[0][1].viewport_category, 'tablet');
 width = 1440; events.length = 0; anchors(tree)[0].props.onClick({}); equal(events[0][1].viewport_category, 'desktop');
 // In-panel links track too, then close the menu.
-width = 390; events.length = 0; button(tree).props.onClick(); tree = render(); anchors(panel(tree))[1].props.onClick({}); equal(events[0][1].target_site, 'gacha'); tree = render(); equal(panel(tree), undefined);
+width = 390; events.length = 0; button(tree).props.onClick(); tree = render(); anchors(panel(tree))[0].props.onClick({}); equal(events[0][1].target_site, 'gacha'); tree = render(); equal(panel(tree), undefined);
 // Login status: unknown without an adapter, read once, garbage or failure degrades to unknown.
 for (const [adapter, expected] of [
   [undefined, 'unknown'], [() => 'anonymous', 'anonymous'], [async () => 'authenticated', 'authenticated'],

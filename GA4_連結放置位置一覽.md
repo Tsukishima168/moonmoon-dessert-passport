@@ -1,7 +1,7 @@
 # GA4 / OMO 連結放置位置一覽
 
 所有對外的護照入口連結請依下表使用對應 UTM，即可在 GA4 依**放置位置**分析來源與人數。  
-以下連結已填入正式網址 **https://moonmoon-dessert-passport.vercel.app**，可直接複製使用。
+以下連結已填入正式網址 **https://passport.kiwimu.com**，可直接複製使用。
 
 ---
 
@@ -9,12 +9,12 @@
 
 | 放置位置 | utm_source | utm_medium | 完整連結 | 分析用途 |
 |----------|-------------|------------|----------|----------|
-| **門口大門 QR** | `door` | `qr` | https://moonmoon-dessert-passport.vercel.app/?utm_source=door&utm_medium=qr | 從大門進入的人數 |
-| **櫃檯／結帳區 QR** | `counter` | `qr` | https://moonmoon-dessert-passport.vercel.app/?utm_source=counter&utm_medium=qr | 結帳時掃描人數 |
-| **桌牌／桌上 QR** | `table` | `qr` | https://moonmoon-dessert-passport.vercel.app/?utm_source=table&utm_medium=qr | 座位區觸及人數 |
-| **店內海報／立牌** | `poster` | `qr` | https://moonmoon-dessert-passport.vercel.app/?utm_source=poster&utm_medium=qr | 海報轉換人數 |
-| **店內秘密角落 #1**（集章用） | `secret1` | `qr` | https://moonmoon-dessert-passport.vercel.app/?stamp=secret1&utm_source=secret1&utm_medium=qr | 秘密 QR 掃描數（同時解鎖印章） |
-| **店內秘密角落 #2**（集章用） | `secret2` | `qr` | https://moonmoon-dessert-passport.vercel.app/?stamp=secret2&utm_source=secret2&utm_medium=qr | 同上 |
+| **門口大門 QR** | `door` | `qr` | https://passport.kiwimu.com/guide/island?utm_source=door&utm_medium=qr | 門口 QR 落地次數 |
+| **櫃檯／結帳區 QR** | `counter` | `qr` | https://passport.kiwimu.com/?utm_source=counter&utm_medium=qr | 結帳時 QR 落地次數 |
+| **桌牌／桌上 QR** | `table` | `qr` | https://passport.kiwimu.com/?utm_source=table&utm_medium=qr | 座位區觸及人數 |
+| **店內海報／立牌** | `poster` | `qr` | https://passport.kiwimu.com/?utm_source=poster&utm_medium=qr | 海報轉換人數 |
+| **店內秘密角落 #1**（集章用） | `secret1` | `qr` | https://passport.kiwimu.com/?stamp=secret1&utm_source=secret1&utm_medium=qr | 秘密 QR 掃描數（同時解鎖印章） |
+| **店內秘密角落 #2**（集章用） | `secret2` | `qr` | https://passport.kiwimu.com/?stamp=secret2&utm_source=secret2&utm_medium=qr | 同上 |
 
 ---
 
@@ -22,10 +22,10 @@
 
 | 放置位置 | utm_source | utm_medium | 完整連結 | 分析用途 |
 |----------|-------------|------------|----------|----------|
-| **LINE 官方帳號主選單／圖文選單** | `line` | `oa` | https://moonmoon-dessert-passport.vercel.app/?utm_source=line&utm_medium=oa | OA 選單帶入人數 |
-| **LINE 貼文／動態** | `line` | `social` | https://moonmoon-dessert-passport.vercel.app/?utm_source=line&utm_medium=social | 貼文導流人數 |
-| **LINE 一對一發送（客服／DM）** | `line` | `dm` | https://moonmoon-dessert-passport.vercel.app/?utm_source=line&utm_medium=dm | 私訊導流人數 |
-| **LINE 廣告** | `line` | `cpc` | https://moonmoon-dessert-passport.vercel.app/?utm_source=line&utm_medium=cpc&utm_campaign=廣告名稱 | 廣告成效 |
+| **LINE 官方帳號主選單／圖文選單** | `line` | `oa` | https://passport.kiwimu.com/?utm_source=line&utm_medium=oa | OA 選單帶入人數 |
+| **LINE 貼文／動態** | `line` | `social` | https://passport.kiwimu.com/?utm_source=line&utm_medium=social | 貼文導流人數 |
+| **LINE 一對一發送（客服／DM）** | `line` | `dm` | https://passport.kiwimu.com/?utm_source=line&utm_medium=dm | 私訊導流人數 |
+| **LINE 廣告** | `line` | `cpc` | https://passport.kiwimu.com/?utm_source=line&utm_medium=cpc&utm_campaign=廣告名稱 | 廣告成效 |
 
 ---
 
@@ -33,9 +33,9 @@
 
 | 放置位置 | utm_source | utm_medium | 完整連結 | 分析用途 |
 |----------|-------------|------------|----------|----------|
-| **IG 主頁連結** | `ig` | `profile` | https://moonmoon-dessert-passport.vercel.app/?utm_source=ig&utm_medium=profile | 主頁導流人數 |
-| **IG 限動／貼文連結** | `ig` | `social` | https://moonmoon-dessert-passport.vercel.app/?utm_source=ig&utm_medium=social | 限動／貼文導流人數 |
-| **IG 廣告** | `ig` | `cpc` | https://moonmoon-dessert-passport.vercel.app/?utm_source=ig&utm_medium=cpc&utm_campaign=廣告名稱 | 廣告成效 |
+| **IG 主頁連結** | `ig` | `profile` | https://passport.kiwimu.com/?utm_source=ig&utm_medium=profile | 主頁導流人數 |
+| **IG 限動／貼文連結** | `ig` | `social` | https://passport.kiwimu.com/?utm_source=ig&utm_medium=social | 限動／貼文導流人數 |
+| **IG 廣告** | `ig` | `cpc` | https://passport.kiwimu.com/?utm_source=ig&utm_medium=cpc&utm_campaign=廣告名稱 | 廣告成效 |
 
 ---
 
@@ -43,10 +43,10 @@
 
 | 放置位置 | utm_source | utm_medium | 完整連結 | 分析用途 |
 |----------|-------------|------------|----------|----------|
-| **官方網站／部落格** | `website` | `referral` | https://moonmoon-dessert-passport.vercel.app/?utm_source=website&utm_medium=referral | 官網導流 |
-| **Facebook 貼文** | `fb` | `social` | https://moonmoon-dessert-passport.vercel.app/?utm_source=fb&utm_medium=social | FB 導流 |
-| **EDM／電子報** | `edm` | `email` | https://moonmoon-dessert-passport.vercel.app/?utm_source=edm&utm_medium=email&utm_campaign=檔期名稱 | 電子報成效 |
-| **KOL／合作貼文** | `kol` | `social` | https://moonmoon-dessert-passport.vercel.app/?utm_source=kol&utm_medium=social&utm_campaign=合作名稱 | 合作導流 |
+| **官方網站／部落格** | `website` | `referral` | https://passport.kiwimu.com/?utm_source=website&utm_medium=referral | 官網導流 |
+| **Facebook 貼文** | `fb` | `social` | https://passport.kiwimu.com/?utm_source=fb&utm_medium=social | FB 導流 |
+| **EDM／電子報** | `edm` | `email` | https://passport.kiwimu.com/?utm_source=edm&utm_medium=email&utm_campaign=檔期名稱 | 電子報成效 |
+| **KOL／合作貼文** | `kol` | `social` | https://passport.kiwimu.com/?utm_source=kol&utm_medium=social&utm_campaign=合作名稱 | 合作導流 |
 
 ---
 
@@ -61,14 +61,14 @@
 | 節慶（如中秋） | `&utm_campaign=midautumn` |
 
 例：門口 QR 開幕檔期  
-https://moonmoon-dessert-passport.vercel.app/?utm_source=door&utm_medium=qr&utm_campaign=open_2025
+https://passport.kiwimu.com/guide/island?utm_source=door&utm_medium=qr&utm_campaign=open_2025
 
 ---
 
 ## 六、GA4 怎麼看
 
-- **所有來源**：報表 → **互動** → **事件** → 選 `entrance_scan` → 次要維度選 **`entrance_source`**（或 `entrance_medium`），即可依放置位置切分人數。
-- **單一來源**：探索 → 篩選 `entrance_scan` 且 `entrance_source` = 上表的 `utm_source`（如 `door`、`line`、`ig`）。
+一般來源看 utm_landing。只有已登記點位且 utm_medium=qr 才記 entrance_scan。這是落地次數，無法代表獨立來客數。
+- 點位篩選使用 entrance_source，支援 door、counter、table、poster、store_a、secret1、secret2、pickup。
 - **護照互動**：可另外看 `passport_opened`、`stamp_unlocked` 等事件，搭配 UTM 分析來源後續互動。
 - **流量總覽**：報表 → **獲取** → **流量開發**；GA4 會依 UTM 帶入「來源／媒介／活動」，與上表對應即可。
 
@@ -76,14 +76,14 @@ https://moonmoon-dessert-passport.vercel.app/?utm_source=door&utm_medium=qr&utm_
 
 ## 七、網址說明
 
-- 以上連結已使用正式網址 **https://moonmoon-dessert-passport.vercel.app**，可直接複製貼到 QR Code 產生器、LINE／IG／海報使用。
+- 以上連結已使用正式網址 **https://passport.kiwimu.com**，可直接複製貼到 QR Code 產生器、LINE／IG／海報使用。
 - 若日後改用自有網域，再以新網址替換上述連結即可。
 
 ---
 
 ## 八、站內導覽事件 `universe_nav_click`（Kiwimu Universe 導覽列）
 
-會員護照頂端的森林導覽列（人格測驗／會員護照／島嶼地圖／遊戲中心／甜點預訂／森林展覽，手機版其餘收在「更多」）每一次連結點擊都會送出 `universe_nav_click`，包含「本站」連結、「更多」面板內的連結與森林展覽。事件由共用導覽核心（`components/KiwimuUniverseRail.tsx`）組裝，passport 的 `trackEvent`（`analytics.ts`）送出並額外加上 `site_id: passport`；只有正式網域會載入 gtag，localhost／預覽網域只會在 console 警告。
+會員護照頂端的森林導覽列（人格測驗／逛月島／直接購買／扭蛋遊戲／我的護照／森林展覽，手機版其餘收在「更多」）每一次連結點擊都會送出 `universe_nav_click`，包含「本站」連結、「更多」面板內的連結與森林展覽。事件由共用導覽核心（`components/KiwimuUniverseRail.tsx`）組裝，passport 的 `trackEvent`（`analytics.ts`）送出並額外加上 `site_id: passport`；只有正式網域會載入 gtag，localhost／預覽網域只會在 console 警告。
 
 導覽連結本身的來源參數不變：跨站連結帶 `?from=passport_universe_rail`，本站連結不帶，森林展覽（`canopy.kiwimu.com`）另開分頁、不帶 `from`。
 

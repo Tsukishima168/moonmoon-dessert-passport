@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App';
 import KiwimuUniverseRail, { readSupabaseLoginStatus } from './components/KiwimuUniverseRail';
-import { trackEvent } from './analytics';
+import { trackEvent, trackEntranceSource, trackUtmLanding } from './analytics';
+import { syncAttributionFromUrl } from './src/lib/attribution';
 import { supabase } from './src/lib/supabase';
 import './styles/kiwimu-universe.css';
 
@@ -24,6 +25,23 @@ import { SupabaseAuthProvider } from './src/contexts/SupabaseAuthContext';
 
 // Read-only login probe for the shared rail (null client => 'unknown'); no auth side effects.
 const getRailLoginStatus = () => readSupabaseLoginStatus(supabase);
+
+// Capture the original landing once per document, before the router mounts.
+// Only a plain door QR can change routes. Explicit tabs, callbacks and claims take precedence.
+const entrySearch = window.__PASSPORT_INITIAL_SEARCH__ ?? window.location.search;
+const entry = new URLSearchParams(entrySearch);
+const source = entry.get('utm_source');
+const isQr = entry.get('utm_medium') === 'qr';
+const qrLocations = new Set(['door', 'counter', 'table', 'poster', 'store_a', 'secret1', 'secret2', 'pickup']);
+if (isQr && source === 'door' && location.pathname === '/' && !location.hash &&
+    Array.from(entry.keys()).every(key => key.startsWith('utm_'))) {
+  history.replaceState(history.state, '', '/guide/island');
+}
+syncAttributionFromUrl(entrySearch);
+trackUtmLanding(entrySearch);
+if (isQr && source && qrLocations.has(source)) {
+  trackEntranceSource(source, 'qr', entry.get('utm_campaign') || undefined);
+}
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(

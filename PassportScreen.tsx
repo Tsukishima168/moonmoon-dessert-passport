@@ -15,7 +15,7 @@ import { Stamp } from './types';
 import { PassportTab } from './types';
 import {
     getPassportState,
-    unlockStamp,
+    unlockStamp, STAMP_DUPLICATE, STAMP_UNSAVED,
     getUnlockedStampCount,
     calculateUserLevel,
     getVisitedSites,
@@ -383,8 +383,13 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                     : '';
 
                 if (dist <= stamp.location!.radius) {
-                    const newIds = unlockStamp(stamp.id);
-                    handleStampUnlocked(newIds);
+                    const result = unlockStamp(stamp.id);
+                    if (result.status !== 'added') {
+                        setLocationError(result.status === 'duplicate' ? STAMP_DUPLICATE : STAMP_UNSAVED);
+                        setIsCheckingLocation(false);
+                        return;
+                    }
+                    handleStampUnlocked(result.achievements);
                     trackEvent('stamp_unlocked', { stamp_id: stamp.id, method: 'gps', distance: dist });
                     setGpsDebug({
                         ...baseDebug,

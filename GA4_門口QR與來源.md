@@ -11,7 +11,7 @@
 請將**門口（大門）**的 QR Code 連結設為：
 
 ```
-https://moonmoon-dessert-passport.vercel.app/?utm_source=door&utm_medium=qr
+https://passport.kiwimu.com/guide/island?utm_source=door&utm_medium=qr
 ```
 
 （已填入正式網址，可直接使用。）
@@ -23,7 +23,7 @@ https://moonmoon-dessert-passport.vercel.app/?utm_source=door&utm_medium=qr
 | `utm_source` | `door` | 來源＝門口（大門） |
 | `utm_medium` | `qr` | 媒介＝QR Code |
 
-GA4 會自動帶入 UTM，並在進入時多送一個自訂事件 `entrance_scan`，方便單獨統計「門口進入」人數。
+GA4 會自動帶入 UTM，並在進入時多送一個自訂事件 `entrance_scan`，方便單獨統計「門口進入」次數。
 
 ---
 
@@ -58,8 +58,8 @@ GA4 會自動帶入 UTM，並在進入時多送一個自訂事件 `entrance_scan
 
 | 用途 | 建議連結（替換網址） |
 |------|------------------------|
-| 門口大門 | `?utm_source=door&utm_medium=qr` |
+| 門口大門 | `/guide/island?utm_source=door&utm_medium=qr` |
 | 店內 A 區 | `?utm_source=store_a&utm_medium=qr` |
 | LINE 貼文 | `?utm_source=line&utm_medium=social` |
 
-目前程式會對**所有帶 `utm_source` 的進入**發送 `entrance_scan` 事件（`entrance_source` = utm_source），因此門口、LINE、IG、櫃檯等任一放置位置都可依 `entrance_source` 在 GA4 分析。
+一般來源看 utm_landing。只有已登記點位且 utm_medium=qr 才記 entrance_scan。這是落地次數，無法代表獨立來客數。

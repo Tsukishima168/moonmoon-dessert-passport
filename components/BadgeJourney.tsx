@@ -19,7 +19,7 @@ import { STAMPS } from '../constants';
 import { Stamp } from '../types';
 import {
     isStampUnlocked,
-    unlockStamp,
+    unlockStamp, STAMP_DUPLICATE, STAMP_UNSAVED,
     getUnlockedStampCount,
 } from '../passportUtils';
 import { trackEvent, trackOutboundNavigation } from '../analytics';
@@ -62,6 +62,7 @@ const getQrActionHint = (stamp: Stamp): string => {
 
 const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStampUnlocked, onGpsCheckin, isCheckingLocation, gpsDebug }) => {
     const [externalPending, setExternalPending] = useState<string | null>(null);
+    const [stampNotice, setStampNotice] = useState('');
     const [showCollected, setShowCollected] = useState(false);
     const visibleStamps = STAMPS.filter(stamp => !stamp.isSecret);
     const unlockedCount = getUnlockedStampCount();
@@ -74,6 +75,7 @@ const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStamp
 
     const handleExternalGo = (stamp: Stamp) => {
         if (stamp.externalLink) {
+            setStampNotice('');
             setExternalPending(stamp.id);
             trackEvent('stamp_external_started', { stamp_id: stamp.id });
             trackOutboundNavigation(stamp.externalLink, `badge_journey_${stamp.id}`, {
@@ -85,10 +87,15 @@ const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStamp
     };
 
     const handleExternalComplete = (stampId: string) => {
-        const newIds = unlockStamp(stampId);
+        const result = unlockStamp(stampId);
+        if (result.status !== 'added') {
+            setStampNotice(result.status === 'duplicate' ? STAMP_DUPLICATE : STAMP_UNSAVED);
+            return;
+        }
+        setStampNotice('');
         setExternalPending(null);
         trackEvent('stamp_unlocked', { stamp_id: stampId, method: 'external' });
-        onStampUnlocked(newIds);
+        onStampUnlocked(result.achievements);
     };
 
     const getAnimClass = (type?: string) => {
@@ -103,6 +110,7 @@ const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStamp
 
     return (
         <div className="space-y-4">
+            {stampNotice && <p role="status">{stampNotice}</p>}
             <div className="rounded-2xl border-2 border-brand-black bg-white p-4">
                 <div className="member-journey-heading"><h3>從一件小事開始集章</h3><span>探索進度 {unlockedCount} / {totalStamps}</span></div>
                 <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="選擇任務情境">
