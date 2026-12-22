@@ -17,6 +17,7 @@ import { shiftDateKey, taipeiDateKey } from './taipeiDate';
 
 export interface CheckinResult {
     success: boolean;
+    alreadyCheckedIn?: boolean;
     pointsAwarded: number;
     streakCount: number;
     isBonusDay: boolean;      // Day 7 = 限定貼圖 bonus
@@ -140,7 +141,8 @@ export async function performCheckin(deviceId: string, localStreak: number): Pro
     // 1. 從 Supabase 取得正確 streak（async，可能略慢）
     const server = await getStreakFromSupabase(deviceId, today);
     const streakCount = Math.max(localStreak, server.streakCount ?? 0);
-    const pointsAwarded = calcStreakPoints(streakCount);
+    // 今天已在其他裝置簽過：不再重複寫入 Supabase，也不應在本機重複加點
+    const pointsAwarded = server.alreadyCheckedIn ? 0 : calcStreakPoints(streakCount);
     const isBonusDay = streakCount % 7 === 0; // 每 7 天倍數是 bonus
 
     // 2. 寫入 Supabase（async，不 await 阻塞 UI）
@@ -158,6 +160,7 @@ export async function performCheckin(deviceId: string, localStreak: number): Pro
 
     return {
         success: true,
+        alreadyCheckedIn: server.alreadyCheckedIn,
         pointsAwarded,
         streakCount,
         isBonusDay,
