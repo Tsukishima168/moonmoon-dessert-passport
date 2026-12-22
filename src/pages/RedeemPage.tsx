@@ -33,6 +33,7 @@ export default function RedeemPage() {
         'Passport not found': '找不到此護照編號',
         'Invite slots not full': '邀請尚未集滿',
         'Already redeemed': '已兌換，無法重複使用',
+        too_many_attempts_locked: '密碼錯太多次，請稍後再試。',
       }
       setRedeemError(Object.hasOwn(msgMap, error.message) ? msgMap[error.message] : '核銷未完成，請確認網路後再試；若持續發生，請聯繫門市負責人。')
       setRedeeming(false)
@@ -62,6 +63,7 @@ export default function RedeemPage() {
         invalid_password: '密碼錯誤',
         invalid_code: '兌換碼格式不正確',
         invalid_used_or_expired: '兌換碼不存在、已核銷或已過期',
+        too_many_attempts_locked: '密碼錯太多次，請稍後再試。',
         server_configuration_error: '目前無法核銷，請聯繫門市負責人協助。',
       }
       setRedeemError(Object.hasOwn(msgMap, error.message) ? msgMap[error.message] : '核銷未完成，請確認網路後再試；若持續發生，請聯繫門市負責人。')

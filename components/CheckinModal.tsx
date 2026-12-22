@@ -10,7 +10,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Flame, Trophy, Calendar, CheckCircle, Sparkles, Medal, Crown, type LucideIcon } from 'lucide-react';
-import { getPassportState, canCheckinToday, performDailyCheckin } from '../passportUtils';
+import { buildCheckinDayStrings, canCheckinToday, getLocalCheckinStreak, getPassportState, performDailyCheckin } from '../passportUtils';
+import { taipeiDateKey } from '../src/lib/taipeiDate';
 import { adjustPointsByIdentity } from '../src/api/points';
 import { useLiff } from '../src/contexts/LiffContext';
 import { useSupabaseAuth } from '../src/contexts/SupabaseAuthContext';
@@ -28,30 +29,11 @@ interface CalendarDay {
 }
 
 function getMonthCalendar(): CalendarDay[] {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const today = now.getDate();
-
-    // Get check-in dates from pointsHistory
-    const state = getPassportState();
-    const checkinDates = new Set<string>();
-    (state.pointsHistory || [])
-        .filter(tx => tx.type === 'daily_checkin')
-        .forEach(tx => {
-            const d = new Date(tx.timestamp);
-            if (d.getFullYear() === year && d.getMonth() === month) {
-                checkinDates.add(d.getDate().toString());
-            }
-        });
-
-    // Also check lastCheckinAt for today
-    if (state.lastCheckinAt) {
-        const lastDate = new Date(state.lastCheckinAt);
-        if (lastDate.getFullYear() === year && lastDate.getMonth() === month) {
-            checkinDates.add(lastDate.getDate().toString());
-        }
-    }
+    // 日曆以台灣日期為準，和能不能簽到的判斷一致
+    const todayKey = taipeiDateKey();
+    const [year, monthNumber, today] = todayKey.split('-').map(Number);
+    const month = monthNumber - 1;
+    const checkinDates = buildCheckinDayStrings(getPassportState());
 
     const firstDay = new Date(year, month, 1).getDay(); // 0 = Sun
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -66,49 +48,13 @@ function getMonthCalendar(): CalendarDay[] {
     for (let d = 1; d <= daysInMonth; d++) {
         calendar.push({
             day: d,
-            isCheckedIn: checkinDates.has(d.toString()),
+            isCheckedIn: checkinDates.has(`${todayKey.slice(0, 7)}-${String(d).padStart(2, '0')}`),
             isToday: d === today,
             isCurrentMonth: true,
         });
     }
 
     return calendar;
-}
-
-function getStreak(): number {
-    const state = getPassportState();
-    if (!state.pointsHistory) return 0;
-
-    const now = new Date();
-    let streak = 0;
-    let checkDate = new Date(now);
-
-    const checkedDayStrings = new Set(
-        state.pointsHistory
-            .filter(tx => tx.type === 'daily_checkin')
-            .map(tx => {
-                const d = new Date(tx.timestamp);
-                return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-            })
-    );
-
-    // Also add lastCheckinAt
-    if (state.lastCheckinAt) {
-        const d = new Date(state.lastCheckinAt);
-        checkedDayStrings.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
-    }
-
-    for (let i = 0; i < 365; i++) {
-        const key = `${checkDate.getFullYear()}-${checkDate.getMonth()}-${checkDate.getDate()}`;
-        if (checkedDayStrings.has(key)) {
-            streak++;
-            checkDate.setDate(checkDate.getDate() - 1);
-        } else {
-            break;
-        }
-    }
-
-    return streak;
 }
 
 const MILESTONES: Array<{ days: number; label: string; Icon: LucideIcon }> = [
@@ -128,11 +74,11 @@ const CheckinModal: React.FC<CheckinModalProps> = ({ onClose, onCheckinComplete 
     const [justCheckedIn, setJustCheckedIn] = useState(false);
     const [pointsAwarded, setPointsAwarded] = useState(0);
     const [calendar, setCalendar] = useState<CalendarDay[]>(getMonthCalendar());
-    const [streak, setStreak] = useState(getStreak());
+    const [streak, setStreak] = useState(getLocalCheckinStreak());
     const [showConfetti, setShowConfetti] = useState(false);
 
-    const now = new Date();
-    const monthLabel = MONTH_NAMES[now.getMonth()];
+    const [year, month] = taipeiDateKey().split('-').map(Number);
+    const monthLabel = MONTH_NAMES[month - 1];
     const nextMilestone = MILESTONES.find(m => m.days > streak);
     const daysToNextMilestone = nextMilestone ? nextMilestone.days - streak : 0;
     const NextMilestoneIcon = nextMilestone?.Icon;
@@ -183,7 +129,7 @@ const CheckinModal: React.FC<CheckinModalProps> = ({ onClose, onCheckinComplete 
             const evt = e as CustomEvent<{ streakCount?: number }>;
             setCanCheckin(false);
             setCalendar(getMonthCalendar());
-            setStreak(evt.detail?.streakCount ?? getStreak());
+            setStreak(evt.detail?.streakCount ?? getLocalCheckinStreak());
         };
         document.addEventListener('daily-checkin', handler);
         return () => document.removeEventListener('daily-checkin', handler);
@@ -221,7 +167,7 @@ const CheckinModal: React.FC<CheckinModalProps> = ({ onClose, onCheckinComplete 
                         <Calendar size={18} className="text-brand-gold" />
                         <span className="text-xs font-bold tracking-widest text-brand-gold uppercase">Daily Check-in</span>
                     </div>
-                    <h2 className="text-xl font-bold">{now.getFullYear()} {monthLabel}</h2>
+                    <h2 className="text-xl font-bold">{year} {monthLabel}</h2>
 
                     {/* Streak counter */}
                     <div className="mt-3 flex items-center gap-3">

@@ -1,6 +1,7 @@
 import { PassportState, Achievement, PointTransaction, RedeemableItem } from './types';
 import { ACHIEVEMENTS, STAMPS, REDEEMABLE_ITEMS } from './constants';
 import { performCheckin, recordPointTransaction } from './src/lib/checkinService';
+import { shiftDateKey, taipeiDateKey } from './src/lib/taipeiDate';
 import { getCheckinPoints } from './types/gamification-types';
 import { processIncomingPointsSync, stripPointsSyncParams, type IncomingPointsSyncResult } from './src/lib/pointsSyncGuard';
 
@@ -57,35 +58,30 @@ function safeSetItem(key: string, value: string) {
     }
 }
 
-function buildCheckinDayStrings(state: PassportState): Set<string> {
+/** 這台裝置簽到過的台灣日期（YYYY-MM-DD） */
+export function buildCheckinDayStrings(state: PassportState): Set<string> {
     const checkedDayStrings = new Set(
         (state.pointsHistory || [])
             .filter(tx => tx.type === 'daily_checkin')
-            .map(tx => {
-                const d = new Date(tx.timestamp);
-                return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-            })
+            .map(tx => taipeiDateKey(tx.timestamp))
     );
 
     if (state.lastCheckinAt) {
-        const d = new Date(state.lastCheckinAt);
-        checkedDayStrings.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+        checkedDayStrings.add(taipeiDateKey(state.lastCheckinAt));
     }
 
     return checkedDayStrings;
 }
 
 function getLocalCheckinStreakFromState(state: PassportState): number {
-    const now = new Date();
-    const checkDate = new Date(now);
+    let checkDate = taipeiDateKey();
     const checkedDayStrings = buildCheckinDayStrings(state);
     let streak = 0;
 
     for (let i = 0; i < 365; i++) {
-        const key = `${checkDate.getFullYear()}-${checkDate.getMonth()}-${checkDate.getDate()}`;
-        if (checkedDayStrings.has(key)) {
+        if (checkedDayStrings.has(checkDate)) {
             streak++;
-            checkDate.setDate(checkDate.getDate() - 1);
+            checkDate = shiftDateKey(checkDate, -1);
         } else {
             break;
         }
@@ -201,15 +197,8 @@ export function canCheckinToday(): boolean {
     const state = getPassportState();
     if (!state.lastCheckinAt) return true;
 
-    const last = new Date(state.lastCheckinAt);
-    const now = new Date();
-
-    // Check if it's a different day
-    return (
-        last.getFullYear() !== now.getFullYear() ||
-        last.getMonth() !== now.getMonth() ||
-        last.getDate() !== now.getDate()
-    );
+    // Check if it's a different day（台灣日期）
+    return taipeiDateKey(state.lastCheckinAt) !== taipeiDateKey();
 }
 
 export function getLocalCheckinStreak(): number {
@@ -279,7 +268,7 @@ export function performDailyCheckin(): DailyCheckinResult {
     // 2. async 呼叫 Supabase — 取得真實 streak，並做差值補正
     const deviceId = getDeviceId();
     const expectedPoints = pointsAwarded;
-    performCheckin(deviceId).then((result) => {
+    performCheckin(deviceId, streakCount).then((result) => {
         let balance = getPassportPointsBalance();
         if (result.success && result.pointsAwarded !== expectedPoints) {
             const diff = result.pointsAwarded - expectedPoints;

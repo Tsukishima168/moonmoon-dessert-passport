@@ -5,10 +5,13 @@
  * - localStorage 是「即時 UI」的主要來源（不等網路）
  * - Supabase 是「持久化備份」（async，失敗不影響 UX）
  * - device_id 對應 passportUtils 的 moonmoon_device_id
- * - streak_count 從 Supabase 計算（跨裝置正確），offline 用 localStorage
+ * - 日期一律用台灣日期（見 taipeiDate.ts）
+ * - streak_count 取 Supabase 與本機較大的一個：跨裝置靠 Supabase；離線、查不到，或 2026-12-22 以前
+ *   早上 8 點前的簽到被記成前一天時靠本機，不會因此倒扣已給的積分
  */
 
 import { supabase } from './supabase';
+import { shiftDateKey, taipeiDateKey } from './taipeiDate';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -35,9 +38,19 @@ export function calcStreakPoints(streakCount: number): number {
 
 // ─── Supabase Operations ──────────────────────────────────────────────────────
 
-/** 從 Supabase 查詢最新的 streak（跨裝置同步） */
-async function getStreakFromSupabase(deviceId: string): Promise<number> {
-    if (!supabase) return 1;
+/** checked_in_at 只取日期部分（寫入時就是 YYYY-MM-DD，欄位是 date 或 timestamptz 都適用） */
+const toDateKey = (value: unknown): string => String(value ?? '').slice(0, 10);
+
+/**
+ * 從 Supabase 查詢到今天為止的連續天數（跨裝置同步）。
+ * 查不到、沒有紀錄或紀錄不連續時 streakCount 為 null，由呼叫端沿用這台裝置算出的天數。
+ */
+async function getStreakFromSupabase(
+    deviceId: string,
+    today: string,
+): Promise<{ streakCount: number | null; alreadyCheckedIn: boolean }> {
+    const unknown = { streakCount: null, alreadyCheckedIn: false };
+    if (!supabase) return unknown;
     try {
         const { data, error } = await supabase
             .from('daily_checkins')
@@ -46,33 +59,31 @@ async function getStreakFromSupabase(deviceId: string): Promise<number> {
             .order('checked_in_at', { ascending: false })
             .limit(2);
 
-        if (error || !data || data.length === 0) return 1;
+        if (error || !data || data.length === 0) return unknown;
 
         const latest = data[0];
-        const latestDate = new Date(latest.checked_in_at);
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
+        const latestDate = toDateKey(latest.checked_in_at);
 
+        // 今天已在別處簽過 → 沿用那筆的天數，不再多寫一筆
+        if (latestDate === today) return { streakCount: latest.streak_count, alreadyCheckedIn: true };
         // 昨天有簽到 → streak 繼續
-        const isConsecutive =
-            latestDate.toDateString() === yesterday.toDateString();
-
-        return isConsecutive ? (latest.streak_count + 1) : 1;
+        if (latestDate === shiftDateKey(today, -1)) return { streakCount: latest.streak_count + 1, alreadyCheckedIn: false };
+        return unknown;
     } catch (e) {
-        console.warn('[checkinService] getStreak failed, using 1', e);
-        return 1;
+        console.warn('[checkinService] getStreak failed, using local streak', e);
+        return unknown;
     }
 }
 
 /** 寫入 Supabase daily_checkins（fire-and-forget） */
 async function writeCheckinToSupabase(
     deviceId: string,
+    today: string,
     streakCount: number,
     pointsEarned: number,
 ): Promise<void> {
     if (!supabase) return;
     try {
-        const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
         const { error } = await supabase
             .from('daily_checkins')
             .upsert(
@@ -119,22 +130,29 @@ async function writePointTransactionToSupabase(
  * 執行每日簽到（雙寫）
  * 
  * @param deviceId - 來自 localStorage moonmoon_device_id
+ * @param localStreak - 這台裝置算出的連續天數（含今天），已依此給過積分
  * @returns CheckinResult
  */
-export async function performCheckin(deviceId: string): Promise<CheckinResult> {
+export async function performCheckin(deviceId: string, localStreak: number): Promise<CheckinResult> {
+    // 先記下今天：等網路回應時可能剛好跨過午夜
+    const today = taipeiDateKey();
+
     // 1. 從 Supabase 取得正確 streak（async，可能略慢）
-    const streakCount = await getStreakFromSupabase(deviceId);
+    const server = await getStreakFromSupabase(deviceId, today);
+    const streakCount = Math.max(localStreak, server.streakCount ?? 0);
     const pointsAwarded = calcStreakPoints(streakCount);
     const isBonusDay = streakCount % 7 === 0; // 每 7 天倍數是 bonus
 
     // 2. 寫入 Supabase（async，不 await 阻塞 UI）
-    void writeCheckinToSupabase(deviceId, streakCount, pointsAwarded);
-    void writePointTransactionToSupabase(
-        deviceId,
-        pointsAwarded,
-        'daily_checkin',
-        `第 ${streakCount} 天簽到 +${pointsAwarded} 積分`,
-    );
+    if (!server.alreadyCheckedIn) {
+        void writeCheckinToSupabase(deviceId, today, streakCount, pointsAwarded);
+        void writePointTransactionToSupabase(
+            deviceId,
+            pointsAwarded,
+            'daily_checkin',
+            `第 ${streakCount} 天簽到 +${pointsAwarded} 積分`,
+        );
+    }
 
     // passport_checkin 由 passportUtils.performDailyCheckin 統一送出，這裡不再重複送
 

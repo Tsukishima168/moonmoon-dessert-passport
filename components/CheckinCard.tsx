@@ -7,56 +7,21 @@
 
 import React, { useState, useEffect } from 'react';
 import { Calendar, Flame, ChevronRight, CheckCircle } from 'lucide-react';
-import { canCheckinToday, getPassportState } from '../passportUtils';
+import { canCheckinToday, getLocalCheckinStreak } from '../passportUtils';
 
 interface CheckinCardProps {
     onOpen: () => void;
 }
 
-function getStreakCount(): number {
-    const state = getPassportState();
-    if (!state.pointsHistory) return 0;
-
-    const now = new Date();
-    let streak = 0;
-    let checkDate = new Date(now);
-
-    const checkedDayStrings = new Set(
-        state.pointsHistory
-            .filter(tx => tx.type === 'daily_checkin')
-            .map(tx => {
-                const d = new Date(tx.timestamp);
-                return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-            })
-    );
-
-    if (state.lastCheckinAt) {
-        const d = new Date(state.lastCheckinAt);
-        checkedDayStrings.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
-    }
-
-    for (let i = 0; i < 365; i++) {
-        const key = `${checkDate.getFullYear()}-${checkDate.getMonth()}-${checkDate.getDate()}`;
-        if (checkedDayStrings.has(key)) {
-            streak++;
-            checkDate.setDate(checkDate.getDate() - 1);
-        } else {
-            break;
-        }
-    }
-
-    return streak;
-}
-
 const CheckinCard: React.FC<CheckinCardProps> = ({ onOpen }) => {
     const [canCheckin, setCanCheckin] = useState(canCheckinToday());
-    const [streak, setStreak] = useState(getStreakCount());
+    const [streak, setStreak] = useState(getLocalCheckinStreak());
 
     // Listen for check-in events (dispatched by performDailyCheckin)
     useEffect(() => {
         const handler = () => {
             setCanCheckin(false);
-            setStreak(getStreakCount());
+            setStreak(getLocalCheckinStreak());
         };
         document.addEventListener('daily-checkin', handler);
         return () => document.removeEventListener('daily-checkin', handler);
