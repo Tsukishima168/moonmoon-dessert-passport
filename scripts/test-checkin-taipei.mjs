@@ -132,12 +132,15 @@ for (const broken of ['fail', 'empty']) {
   assert.equal(result.balance, before + 2, broken)
 }
 
-// 換裝置（本機沒有紀錄）：接續伺服器的連續天數；今天已在別處簽過就不再多寫
+// 換裝置（本機沒有紀錄）：接續伺服器的連續天數；今天已在別處簽過就不再多寫，也不重複加本機點數
 reset()
 db.rows = [{ checked_in_at: '2026-12-21', streak_count: 4 }]
 assert.equal((await checkin('2026-12-22T07:30')).streakCount, 5)
 store.clear()
 db.points = 0
-assert.equal((await checkin('2026-12-22T21:00')).streakCount, 5)
+const duplicate = await checkin('2026-12-22T21:00')
+assert.equal(duplicate.streakCount, 5)
+assert.equal(duplicate.points, 0, '今日已簽過不重複給點')
+assert.equal(duplicate.balance, 0, '本機暫存點數回沖，不重複顯示')
 assert.equal(db.rows.length, 2)
 assert.equal(db.points, 0, '伺服器紀錄不重複給點')

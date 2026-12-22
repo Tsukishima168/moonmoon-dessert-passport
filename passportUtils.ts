@@ -273,7 +273,13 @@ export function performDailyCheckin(): DailyCheckinResult {
         if (result.success && result.pointsAwarded !== expectedPoints) {
             const diff = result.pointsAwarded - expectedPoints;
             if (diff !== 0) {
-                balance = addPassportPoints(diff, 'daily_checkin', `第 ${result.streakCount} 天簽到（補正 ${diff > 0 ? '+' : ''}${diff}）`);
+                balance = addPassportPoints(
+                    diff,
+                    'daily_checkin',
+                    result.alreadyCheckedIn
+                        ? '今日已於其他裝置簽到（取消重複加點）'
+                        : `第 ${result.streakCount} 天簽到（補正 ${diff > 0 ? '+' : ''}${diff}）`,
+                );
             }
         }
         // 派送 Supabase 確認後的完整事件（讓 UI 更新 streak 顯示）
