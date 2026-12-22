@@ -262,8 +262,9 @@ const PwaInstallPrompt: React.FC = () => {
       ? '點分享，再選加入主畫面'
       : 'Safari 分享選單可加入 Dock';
 
+  // 小螢幕（寬 359 以下或高 620 以下）改放在頁面最下方，不浮在畫面上，才不會蓋住 Google 登入按鈕。
   return (
-    <div className="fixed inset-x-0 bottom-0 z-80 flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+    <div className="fixed max-[359px]:static [@media(max-height:620px)]:static inset-x-0 bottom-0 z-80 flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
       <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[24px] border border-[#D8D7C4] bg-white p-2 pl-4 shadow-[0_8px_28px_#1F2F1F26] backdrop-blur-md">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand-black bg-brand-gold">
           {isNativeInstall ? (
@@ -274,7 +275,7 @@ const PwaInstallPrompt: React.FC = () => {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-black text-brand-black">{title}</p>
-          <p className="truncate text-[11px] font-bold text-brand-black/45">{caption}</p>
+          <p className="text-xs font-bold text-brand-black/75">{caption}</p>
         </div>
         {isNativeInstall ? (
           <button
