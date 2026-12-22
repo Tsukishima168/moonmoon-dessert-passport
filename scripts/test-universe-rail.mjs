@@ -76,11 +76,11 @@ for (const id of order) {
   equal(links.length, 6, 'Five site links plus one exhibition');
   equal(links.filter(n => n.props['aria-current'] === 'page').length, 1);
   links.slice(0, 5).forEach((link, index) => { const key = order[index]; equal(link.props.href, key === id ? bases[key] : bases[key] + '?from=' + id + '_universe_rail'); });
-  const forest = links[5]; equal(forest.props.href, 'https://canopy.kiwimu.com/'); equal(forest.props.target, '_blank'); equal(forest.props.rel, 'noopener noreferrer');
+  const forest = links[5]; equal(forest.props.href, 'https://canopy.kiwimu.com/?from=' + id + '_universe_rail'); equal(forest.props.target, '_blank'); equal(forest.props.rel, 'noopener noreferrer');
 }
 // kiwimu keeps tagging every link (including its own) with its own from value.
 reset({ currentSite: 'kiwimu', fromParam: 'mbti_universe_nav', tagCurrentSite: true });
-equal(anchors(render()).map(n => n.props.href), [...order.map(key => bases[key] + '?from=mbti_universe_nav'), 'https://canopy.kiwimu.com/']);
+equal(anchors(render()).map(n => n.props.href), [...order.map(key => bases[key] + '?from=mbti_universe_nav'), 'https://canopy.kiwimu.com/?from=mbti_universe_nav']);
 reset({ currentSite: 'map', fromParam: 'Bad Value!' });
 equal(anchors(render())[0].props.href, 'https://kiwimu.com/?from=map_universe_rail', 'an invalid fromParam falls back to the default');
 
@@ -152,7 +152,7 @@ process.off('unhandledRejection', onUnhandled); equal(unhandled.length, 0, 'a re
 
 // 5. Pure helpers.
 const { buildUniverseHref, createKiwimuUniverseNavigationDetails, readSupabaseLoginStatus } = exports;
-equal(buildUniverseHref('canopy', 'passport', { fromParam: 'x' }), 'https://canopy.kiwimu.com/');
+equal(buildUniverseHref('canopy', 'passport', { fromParam: 'x' }), 'https://canopy.kiwimu.com/?from=x');
 equal(buildUniverseHref('map', 'passport', { fromParam: 'abc_1' }), 'https://map.kiwimu.com/?from=abc_1');
 for (const [w, category] of [[0, 'unknown'], [640, 'mobile'], [641, 'tablet'], [1024, 'tablet'], [1025, 'desktop']]) {
   width = w; equal(createKiwimuUniverseNavigationDetails('map', 'shop', 'anonymous').viewport_category, category);
