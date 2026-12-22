@@ -3,7 +3,7 @@ import { Question, DessertRecommendation, StickerReward, Stamp, RewardTier, Achi
 // Configuration URLs
 export const LINKS = {
   MBTI_TEST: "https://kiwimu.com",
-  LINE_OA: "https://lin.ee/vpkYztb",
+  LINE_OA: "https://line.me/R/ti/p/@kiwimu",
   INSTAGRAM: "https://www.instagram.com/moon_moon_dessert/",
   NAVIGATION: "https://map.kiwimu.com",
 };

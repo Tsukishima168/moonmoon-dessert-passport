@@ -24,11 +24,13 @@ for (const { path, title } of pages) {
   }
 }
 
-const hosts = new Set(['kiwimu.com', 'map.kiwimu.com', 'shop.kiwimu.com', 'gacha.kiwimu.com', 'passport.kiwimu.com', 'lin.ee']);
+const hosts = new Set(['kiwimu.com', 'map.kiwimu.com', 'shop.kiwimu.com', 'gacha.kiwimu.com', 'passport.kiwimu.com', 'line.me']);
 const links = [...WISHES.map((w) => w.href), LINE_URL, STORE_GACHA_URL, ...GUIDES.flatMap((g) => [g.action, ...(g.more ?? []), ...g.steps.flatMap((s) => s.link ?? [])].map((l) => l.href))];
 for (const href of links) {
   const url = new URL(href, 'https://passport.kiwimu.com');
   assert.ok(url.protocol === 'https:' && hosts.has(url.hostname), `不該連到 ${href}`);
+  // line.me 只准連月島官方帳號，避免誤連到別的活動頁。
+  assert.ok(url.hostname !== 'line.me' || url.pathname === '/R/ti/p/@kiwimu', `LINE 連結不是月島官方帳號：${href}`);
 }
 for (const { slug } of FAQS) assert.ok(!slug || GUIDES.some((g) => g.slug === slug), `FAQ 連到不存在的 ${slug}`);
 

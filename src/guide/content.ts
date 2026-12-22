@@ -41,7 +41,7 @@ export interface Guide {
 const from = (url: string) => `${url}?from=passport_guide`;
 
 export const STORE_GACHA_URL = from('https://gacha.kiwimu.com/store');
-export const LINE_URL = 'https://lin.ee/MndRHE2';
+export const LINE_URL = 'https://line.me/R/ti/p/@kiwimu';
 
 export const GUIDE_INDEX = {
   title: '月島，一座可以玩的甜點島',
