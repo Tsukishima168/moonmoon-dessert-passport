@@ -16,7 +16,7 @@ interface ShopOrderHistoryProps {
 }
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString('zh-TW', { hour12: false });
+  return new Date(value).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
 }
 
 function buildItemsSummary(order: ShopOrderRecord) {
