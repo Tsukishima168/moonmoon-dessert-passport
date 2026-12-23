@@ -366,7 +366,7 @@ function App() {
 
     const timer = window.setTimeout(() => {
       setAppNotice(null);
-    }, 3600);
+    }, 5000);
 
     return () => window.clearTimeout(timer);
   }, [appNotice]);
