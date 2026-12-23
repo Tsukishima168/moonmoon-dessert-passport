@@ -1,3 +1,4 @@
+import StampMoment from './components/StampMoment';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSupabaseAuth } from './src/contexts/SupabaseAuthContext';
 
@@ -365,7 +366,7 @@ function App() {
 
     const timer = window.setTimeout(() => {
       setAppNotice(null);
-    }, 3600);
+    }, 5000);
 
     return () => window.clearTimeout(timer);
   }, [appNotice]);
@@ -748,6 +749,7 @@ function App() {
         )}
       </main>
 
+      <StampMoment />
       <PwaInstallPrompt />
       {inAppBrowser && inAppLoginUrl && (
         <InAppBrowserLoginGuide
