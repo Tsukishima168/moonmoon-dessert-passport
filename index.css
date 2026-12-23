@@ -431,5 +431,22 @@ aside.ku-universe-rail {
 /* 手機按下去要有反應：去掉灰色閃塊、改成輕微變淡；不等雙擊放大判斷 */
 :where(a, button, [role='button'], summary, label) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 @media (hover: none) {
-  :where(a, button, [role='button'], summary):active:not(:disabled) { opacity: .78; }
+  :where(a, button, [role='button'], summary):active:not(:disabled) { opacity: .88; }
 }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  :where(a, button, [role='button'], summary):active:not(:disabled) { scale: .98; }
+}
+
+/* ── 輕量動態（純 CSS：不加套件、不加 JS；減少動態時全關，不支援的瀏覽器維持靜態） ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* Kiwimu 打招呼：點三下頭就停，不一直動 */
+  .member-landing-stage img, .member-passport-card img { animation: lm-nod 1.6s ease-in-out .5s 3; transform-origin: 60% 90%; }
+}
+@keyframes lm-nod { 30% { translate: 0 -5px; rotate: -1.2deg; } 65% { translate: 0 0; rotate: .6deg; } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* 捲進畫面時浮上來；起點仍有 40% 不透明，停在半路也讀得到 */
+    .member-essential, .member-quiet-links { animation: lm-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@keyframes lm-rise { from { opacity: .4; translate: 0 26px; } }
