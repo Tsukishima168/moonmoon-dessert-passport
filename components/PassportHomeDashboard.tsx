@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Loader2,
   Package2,
+  PencilLine,
   ReceiptText,
   Star,
   ChevronDown,
@@ -45,6 +46,8 @@ interface PassportHomeDashboardProps {
   onGoJourney: (mode?: JourneyMode) => void;
   onGoRewards: () => void;
   onLogin: () => Promise<void> | void;
+  onEditName: () => void;
+  canEditName: boolean;
   authLoading?: boolean;
 }
 
@@ -73,6 +76,8 @@ export default function PassportHomeDashboard({
   onGoJourney,
   onGoRewards,
   onLogin,
+  onEditName,
+  canEditName,
   authLoading = false,
 }: PassportHomeDashboardProps) {
   const [latestOrder, setLatestOrder] = useState<ShopOrderRecord | null>(null);
@@ -252,7 +257,7 @@ export default function PassportHomeDashboard({
         <div className="member-passport-card">
           <div className="member-card-top"><span>月島會員護照</span><span className="member-card-mode">{passportMode}</span></div>
           <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="Kiwimu 在綠葉旁等待你的下一次回訪" width="1517" height="1037" fetchPriority="high" />
-          <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}</span><span>No. {passportCoverNumber}</span></div>
+          <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}{hasIdentity && <button type="button" className="member-name-edit" onClick={onEditName} disabled={!canEditName} aria-label="編輯護照顯示名"><PencilLine size={13} aria-hidden="true" />編輯</button>}</span><span>No. {passportCoverNumber}</span></div>
           <div className="member-card-stats"><div><span>{hasIdentity ? '會員點數' : '此裝置積分'}</span><strong>{points === null ? '—' : <>{points.toLocaleString()}<small>P</small></>}</strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
           <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
         </div>
