@@ -10,7 +10,7 @@ export const LINKS = {
 
 // Branding Assets
 export const BRANDING = {
-  KIWIMU_LOGO: "https://res.cloudinary.com/dvizdsv4m/image/upload/v1768743629/Kiwimu-English_syrudw.png",
+  KIWIMU_LOGO: "https://res.cloudinary.com/dvizdsv4m/image/upload/f_auto,q_auto,w_600/v1768743629/Kiwimu-English_syrudw.png",
   STANDARDIZED_CHINESE_LOGO: "https://res.cloudinary.com/dvizdsv4m/image/upload/v1768744158/Enter-05_nrt403.webp", // Mocking standardized logo for now if actual one not provided, using main illustration as fallback or placeholder
   LANDING_ILLUSTRATION: "https://res.cloudinary.com/dvizdsv4m/image/upload/f_auto,q_70,w_640/v1768744158/Enter-05_nrt403.webp",
 };

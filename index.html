@@ -315,10 +315,23 @@
     </script>
     <meta property="og:image:alt" content="Kiwimu 會員護照圖示">
     <meta name="twitter:image:alt" content="Kiwimu 會員護照圖示">
-  </head>
+  
+  <!-- 程式載入前的畫面：有 JS 的瀏覽器先看到導覽列高度的深綠條與「月島甜點」，不會先閃一段沒排版的文字再整頁跳動。
+       原文留給沒有 JS 的瀏覽器；6 秒還沒載入完就自動顯示。React 掛載後整個 <main> 會被換掉。 -->
+  <style>
+    .boot-fallback { max-width: 38rem; margin: 8vh auto; padding: 1.5rem; line-height: 1.8; }
+    @media (scripting: enabled) {
+      .boot-fallback { height: 100vh; margin: 0; padding: 0; overflow: hidden; visibility: hidden; animation: boot-reveal 0s linear 6s forwards; }
+      .boot-fallback::before { content: ''; position: fixed; inset: 0 0 auto; height: calc(3rem + 1px + env(safe-area-inset-top, 0px)); background: #1f2f1f; visibility: visible; }
+      .boot-fallback::after { content: '月島甜點'; position: fixed; inset: 45% 0 auto; text-align: center; color: #304f2f; font: 600 16px/1.6 system-ui, sans-serif; letter-spacing: .12em; visibility: visible; animation: boot-label 0s linear 6s forwards; }
+      @keyframes boot-reveal { to { height: auto; margin: 5rem auto 0; padding: 1.5rem; overflow: visible; visibility: visible; } }
+      @keyframes boot-label { to { opacity: 0; visibility: hidden; } }
+    }
+  </style>
+</head>
   <body>
     <div id="root">
-      <main style="max-width:38rem;margin:8vh auto;padding:1.5rem;line-height:1.8">
+      <main class="boot-fallback">
         <h1>月島甜點會員中心</h1>
         <p>在 Kiwimu Passport 登入後，可以查看集章、甜點訂單與已購 MBTI 報告。請啟用 JavaScript 以開啟會員中心。</p>
         <p>還沒做過測驗？先試試<a href="https://kiwimu.com/">免費甜點人格測驗</a>，或到<a href="https://gacha.kiwimu.com/">遊戲中心</a>逛逛。</p>
