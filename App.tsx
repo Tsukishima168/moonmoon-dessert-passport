@@ -213,7 +213,7 @@ const Header = ({
   }
 
   return (
-    <header className="ku-passport-fixed-header fixed left-0 right-0 z-50 px-6 py-6 flex justify-between items-center pointer-events-none">
+    <header className="ku-passport-fixed-header absolute left-0 right-0 z-50 px-6 py-6 flex justify-between items-center pointer-events-none">
       <div className="flex items-center gap-2 pointer-events-auto">
         <button onClick={onHomeClick} className="cursor-pointer" aria-label="回首頁">
           <img

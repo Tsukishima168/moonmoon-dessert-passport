@@ -427,3 +427,9 @@ aside.ku-universe-rail {
   }
   aside.ku-universe-rail .ku-more-label { display: none; }
 }
+
+/* 手機按下去要有反應：去掉灰色閃塊、改成輕微變淡；不等雙擊放大判斷 */
+:where(a, button, [role='button'], summary, label) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (hover: none) {
+  :where(a, button, [role='button'], summary):active:not(:disabled) { opacity: .78; }
+}
