@@ -159,6 +159,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         favoriteCharacterId: 'kiwimu',
         passportTitleId: 'locked',
     });
+    const settingsRef = React.useRef<HTMLDetailsElement>(null);
     const [isProfileCenterHydrated, setIsProfileCenterHydrated] = useState(false);
     const [profileCenterSyncStatus, setProfileCenterSyncStatus] = useState<ProfileCenterSyncStatus>({
         tone: 'idle',
@@ -473,6 +474,18 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         profile?.displayName ||
         '月島旅人';
     const passportHolder = profileCenterDraft.displayName.trim() || fallbackPassportHolder;
+    const handleEditName = () => {
+        const settings = settingsRef.current;
+        const input = settings?.querySelector<HTMLInputElement>('#passport-display-name');
+        if (!settings || !input) return;
+        settings.open = true;
+        // 要在點擊當下 focus，iPhone 才會跳出鍵盤。
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'center',
+        });
+    };
     const passportMode = user ? '已啟用' : '訪客模式';
     const nextRewardTier =
         REWARD_TIERS.find((reward) => !redeemedRewards.includes(reward.id)) || null;
@@ -638,12 +651,14 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                 onGoJourney={goToJourney}
                                 onGoRewards={() => setActiveTab('rewards')}
                                 onLogin={signInWithGoogle}
+                                onEditName={handleEditName}
+                                canEditName={isProfileCenterHydrated}
                                 authLoading={authLoading}
                             />
                             {(user || profile) && (profileCenterSyncStatus.tone === 'warning' || profileCenterSyncStatus.tone === 'error') && (
                                 <p role={profileCenterSyncStatus.tone === 'error' ? 'alert' : 'status'} className={`member-sync-message ${profileCenterSyncStatus.tone === 'error' ? 'is-error' : ''}`}>{profileCenterSyncStatus.message}</p>
                             )}
-                            <details className="member-disclosure member-settings">
+                            <details ref={settingsRef} className="member-disclosure member-settings">
                                 <summary><span className="member-summary-title"><Settings size={20} aria-hidden="true" />帳號設定與探索紀錄</span><span className="member-summary-meta" role="status">{{ idle: '確認中', syncing: '保存中', success: '已同步', warning: '僅此裝置', error: '未保存' }[profileCenterSyncStatus.tone]}</span><ChevronDown size={18} aria-hidden="true" /></summary>
                                 <div className="member-settings-content">
                                 {user && <div className="member-account-actions"><p>目前使用 Google 會員帳號。</p><button type="button" className="member-button" disabled={signingOut} onClick={async () => { setSigningOut(true); try { await signOut(); } finally { setSigningOut(false); } }}><LogOut size={16} aria-hidden="true" />{signingOut ? '登出中…' : '登出這個帳號'}</button></div>}

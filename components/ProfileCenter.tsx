@@ -173,6 +173,8 @@ const ProfileCenter: React.FC<ProfileCenterProps> = ({
                   <div className="mt-2 flex items-center gap-2">
                     <PencilLine size={14} className="text-brand-black/65" />
                     <input
+                      id="passport-display-name"
+                      aria-label="護照顯示名"
                       type="text"
                       value={draft.displayName}
                       onChange={(event) => updateDraft('displayName', event.target.value)}
