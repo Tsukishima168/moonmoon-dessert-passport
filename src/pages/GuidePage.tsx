@@ -49,7 +49,7 @@ function GuideIndex() {
           <h1><span>月島，一座</span><span>可以玩的甜點島</span></h1>
           <p>跟著 Kiwimu 逛一圈：挑甜點、找風景、查訂單。<span className="guide-nowrap">不用登入。</span></p>
           <div className="guide-hero-actions">
-            <Link className="member-button member-button-gold" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '逛月島' })}>逛月島<ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link className="member-button member-button-gold" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '逛月島' })}>月島導覽<ArrowRight size={18} aria-hidden="true" /></Link>
             <Link className="guide-hero-link" to="/guide/start">第一次來？開始新手旅程</Link>
             <Action className="guide-hero-link" guide="in_store" link={{ label: '我在店裡，要抽扭蛋', href: STORE_GACHA_URL }} />
           </div>

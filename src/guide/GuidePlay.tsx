@@ -97,7 +97,7 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
           {finished && (allDone ? <>
             <Link className="play-skip" to="/guide">回全部說明</Link>
             <Link className="play-next is-ready" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: guide.slug, link_name: '逛月島', step })}>
-              去逛月島<ArrowRight size={18} aria-hidden="true" />
+              打開月島導覽<ArrowRight size={18} aria-hidden="true" />
             </Link>
           </> : <>
             <Link className="play-skip" to={nextSlug ? `/guide/${nextSlug}` : '/guide'}>下一關</Link>

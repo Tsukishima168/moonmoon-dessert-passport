@@ -106,7 +106,7 @@ export default function Island(){
   const update=()=>setTime(taipei())
   const timer=setInterval(update,30000)
   document.addEventListener('visibilitychange',update)
-  document.title='逛月島｜月島甜點'
+  document.title='月島導覽｜月島甜點'
   life.current=bringToLife(chart.current!,arrive)
   return ()=>{life.current?.stop();clearInterval(timer);document.removeEventListener('visibilitychange',update)}
  },[])

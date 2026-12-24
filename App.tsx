@@ -137,21 +137,6 @@ const scrubSensitiveClaimParamsFromUrl = () => {
   window.history.replaceState({}, '', `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`);
 };
 
-const getOrCreatePassportCoverNumber = () => {
-  if (typeof window === 'undefined') {
-    return '001';
-  }
-
-  const existing = window.localStorage.getItem('moonmoon_passport_cover_no');
-  if (existing) {
-    return existing;
-  }
-
-  const generated = String(Math.floor(Math.random() * 900) + 100);
-  window.localStorage.setItem('moonmoon_passport_cover_no', generated);
-  return generated;
-};
-
 const PUBLIC_PASSPORT_TABS: PassportTab[] = ['hub', 'journey', 'rewards'];
 
 const getInitialScreen = (): Screen => {
@@ -199,11 +184,9 @@ const isInitialSsoBrokerEntry = () => isSsoBrokerMode(getInitialUrlParams());
 // -- Header --
 const Header = ({
   currentScreen,
-  passportCoverNumber,
   onHomeClick,
 }: {
   currentScreen: Screen;
-  passportCoverNumber: string;
   onHomeClick: () => void;
 }) => {
   const { user: supabaseUser, loading: authLoading, signInWithGoogle, signOut: supabaseSignOut } = useSupabaseAuth();
@@ -228,10 +211,6 @@ const Header = ({
       </div>
 
       <div className="pointer-events-auto flex items-center gap-2">
-        <div className="hidden sm:flex items-center rounded-full border border-brand-black bg-white/90 px-4 py-2 text-[12px] font-black uppercase tracking-[0.22em] text-brand-black/65 shadow-[2px_2px_0px_black]">
-          Passport No. {passportCoverNumber}
-        </div>
-
         {supabaseUser ? (
             <button type="button" aria-label={signingOut ? '登出中' : '登出'} disabled={signingOut} onClick={async () => { setSigningOut(true); try { await supabaseSignOut(); } finally { setSigningOut(false); } }} className="flex items-center gap-1.5 text-xs bg-white border border-brand-black text-brand-black ml-1 px-3 py-2 min-h-11 rounded-full font-bold hover:bg-brand-cream transition-colors disabled:opacity-65">
               <LogOut size={14} /> {signingOut ? '登出中…' : '登出'}
@@ -255,7 +234,7 @@ const Header = ({
 // -- Screens --
 
 // 建議書：開場問題（隨機輪播）
-const LandingScreen: React.FC<{ onOpenPassport: () => void; passportCoverNumber: string }> = ({ onOpenPassport, passportCoverNumber }) => {
+const LandingScreen: React.FC<{ onOpenPassport: () => void }> = ({ onOpenPassport }) => {
   useEffect(() => {
     const startTime = Date.now();
     return () => {
@@ -267,7 +246,7 @@ const LandingScreen: React.FC<{ onOpenPassport: () => void; passportCoverNumber:
   return (
     <div className="member-landing member-shell">
       <section className="member-landing-stage">
-        <div><p className="member-eyebrow">KIWIMU PASSPORT · No. {passportCoverNumber}</p><h1>每次回來，<br />都從這裡繼續。</h1><p>集章、訂單、已購報告。<br />你的月島日常，放在一個地方。</p><button type="button" className="member-button member-button-gold" aria-label="開啟會員中心" onClick={() => { trackButtonClick('open_passport', 'landing_cover'); onOpenPassport(); }}><BookOpen size={19} aria-hidden="true" />開啟會員中心<ArrowUpRight size={18} aria-hidden="true" /></button><span className="member-landing-note">第一次來？<a href="/guide/island">跟 Kiwimu 逛月島</a>，不用登入。</span></div>
+        <div><p className="member-eyebrow">KIWIMU PASSPORT</p><h1>每次回來，<br />都從這裡繼續。</h1><p>集章、訂單、已購報告。<br />你的月島日常，放在一個地方。</p><button type="button" className="member-button member-button-gold" aria-label="開啟會員中心" onClick={() => { trackButtonClick('open_passport', 'landing_cover'); onOpenPassport(); }}><BookOpen size={19} aria-hidden="true" />開啟會員中心<ArrowUpRight size={18} aria-hidden="true" /></button><span className="member-landing-note">第一次來？<a href="/guide/island">看月島導覽</a>，不用登入。</span></div>
         <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="在綠葉與柔和月光旁等待你的 Kiwimu" width="1517" height="1037" fetchPriority="high" />
       </section>
       <p className="member-landing-footer">MOON ISLAND · 一份屬於你的日常紀錄</p>
@@ -357,7 +336,6 @@ function App() {
   const prevScreenRef = useRef<Screen | null>(null);
   const skipInitialTrackingUrlSyncRef = useRef(isPureTrackingEntry());
   const [isBrokerEntry] = useState(isInitialSsoBrokerEntry);
-  const [passportCoverNumber] = useState(getOrCreatePassportCoverNumber);
 
   useEffect(() => {
     if (!appNotice || appNotice.tone === 'error') {
@@ -705,7 +683,7 @@ function App() {
         <>
       {/* Google Login is now inside <Header /> */}
 
-      <Header currentScreen={screen} passportCoverNumber={passportCoverNumber} onHomeClick={goHome} />
+      <Header currentScreen={screen} onHomeClick={goHome} />
 
       {appNotice && (
         <div className="fixed top-[calc(var(--ku-rail-height)+6rem)] left-1/2 z-70 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 px-1">
@@ -738,11 +716,10 @@ function App() {
       )}
 
       <main>
-        {screen === 'landing' && <LandingScreen onOpenPassport={openPassport} passportCoverNumber={passportCoverNumber} />}
+        {screen === 'landing' && <LandingScreen onOpenPassport={openPassport} />}
         {screen === 'passport' && (
           <PassportScreen
             onClose={closePassport}
-            passportCoverNumber={passportCoverNumber}
             initialTab={passportTab}
             onTabChange={setPassportTab}
           />

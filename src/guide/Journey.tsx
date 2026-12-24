@@ -142,7 +142,7 @@ export default function Journey({ onText }: { onText: () => void }) {
           <section aria-labelledby="journey-next">
             <h2 id="journey-next">接下來，你想要什麼？</h2>
             <Wishes place="journey_end" />
-            <p className="journey-links"><Link to="/guide/island" onClick={()=>trackEventWhenReady("guide_action_click",{guide:"journey_end",link_name:"逛月島"})}>逛月島</Link><button type="button" disabled={locked} onClick={restart}>換個心情再走一次</button><button type="button" disabled={locked} onClick={back}>上一步</button><Link to="/guide">回說明首頁</Link></p>
+            <p className="journey-links"><Link to="/guide/island" onClick={()=>trackEventWhenReady("guide_action_click",{guide:"journey_end",link_name:"逛月島"})}>月島導覽</Link><button type="button" disabled={locked} onClick={restart}>換個心情再走一次</button><button type="button" disabled={locked} onClick={back}>上一步</button><Link to="/guide">回說明首頁</Link></p>
           </section>
         </div>
       </div>
