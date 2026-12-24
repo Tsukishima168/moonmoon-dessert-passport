@@ -69,17 +69,23 @@ async function visit({ href = `https://passport.kiwimu.com/?redirect_to=${encode
     client.auth.getSession = async () => { await original(); return { data: { session: null }, error: sessionError }; };
   }
   const state = { user: undefined, error: null };
+  const accounts = [];
   const unmount = vm.runInNewContext(effectCode, {
     ...globals, ...storage, ...safety, supabase: client, localStorage: { removeItem() {} },
     console: { ...console, error() {}, warn() {} }, Promise, setTimeout, Date, Number, Math,
     getIncomingSsoMode: () => null, saveSsoBrokerMode() {}, removeSsoBrokerParams() {}, notifySsoBrokerComplete: () => false,
     trackAuthConversion() {}, registerPendingDelivery() {}, runAfterPendingDelivery: run => run(), setDeviceId() {},
-    setUser: value => { state.user = value; }, setLoading() {}, setError: value => { state.error = value; },
+    forgetVisitedSites() {}, startStampSync: () => () => {}, syncStamps: async () => true,
+    switchAccount: id => { accounts.push(id); },
+    setUser: value => {
+      assert.equal(accounts.at(-1), value?.id ?? null, '畫面換人之前，本機護照要先切到同一個帳號');
+      state.user = value;
+    }, setLoading() {}, setError: value => { state.error = value; },
   })();
   // 等到 getSession 的後續處理跑完（過期 session 會先嘗試更新）。
   await client.auth.getSession();
   await new Promise(resolve => setTimeout(resolve, 50));
-  return { state, left, url, client, pending: () => storage.getPendingRedirectTo(), storage, unmount };
+  return { state, accounts, left, url, client, pending: () => storage.getPendingRedirectTo(), storage, unmount };
 }
 
 const rejected = reply(400, { error: 'invalid_grant', message: 'Invalid Refresh Token' });
@@ -102,6 +108,7 @@ const leaving = await visit({ href: 'https://passport.kiwimu.com/', saved: sessi
 leaving.storage.saveRedirectTo(back);
 await leaving.client.auth.signOut();
 assert.equal(leaving.state.user, null);
+assert.deepEqual(leaving.accounts.filter((id, i, all) => id !== all[i - 1]), [user.id, null], '登出後本機護照要切回訪客');
 assert.equal(leaving.pending(), null, '登入中的人主動登出要清掉返回網址');
 
 const residue = await visit({ href: 'https://passport.kiwimu.com/?code=bad&state=used&tab=hub' });

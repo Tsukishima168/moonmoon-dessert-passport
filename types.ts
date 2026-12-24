@@ -76,6 +76,7 @@ export interface PassportState {
   pointsHistory: PointTransaction[]; // points transaction history
   createdAt: number;
   lastUpdatedAt: number;
+  mergedFrom?: string[]; // 已併入的訪客／舊版紀錄編號，避免重複加積分
 }
 
 export interface PointTransaction {

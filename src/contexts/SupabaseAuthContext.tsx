@@ -11,6 +11,8 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { User } from '@supabase/supabase-js';
 import { forgetVisitedSites, setDeviceId } from '../../passportUtils';
 import { supabase } from '../lib/supabase';
+import { switchAccount } from '../lib/accountStorage';
+import { startStampSync, syncStamps } from '../lib/stampSync';
 import {
   buildOAuthRedirectUrl,
   clearRedirectState,
@@ -112,6 +114,7 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     const client = supabase;
     if (!client) {
+      switchAccount(null);
       setLoading(false);
       return;
     }
@@ -158,6 +161,7 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       if (!alive) return;
       if (!currentUser) {
         currentId = null;
+        switchAccount(null);
         handleSignedInUser(null);
         return;
       }
@@ -166,6 +170,9 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
         return;
       }
       currentId = currentUser.id;
+      switchAccount(currentUser.id);
+      // 不能在 Supabase 的登入回呼裡直接呼叫 supabase，會互相等待
+      setTimeout(() => { if (alive) void syncStamps(); }, 0);
       const freshLogin = oauthReturn;
       oauthReturn = false;
       const type = freshLogin ? 'login_success' : 'session_restored';
@@ -228,7 +235,7 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
         // 只有本頁登入中的人登出才清掉。
         if (currentId) clearRedirectState();
         // 清除會回寫雲端的本機快取，避免共用手機換人登入後，把前一位會員的資料寫進下一位的帳號。
-        // 印章與遊戲積分（moonmoon_passport）只存在本機、沒有雲端備份，而登入過期也會走到這裡，
+        // 印章與遊戲積分依帳號分開存（src/lib/accountStorage.ts），換人看不到；登入過期也會走到這裡，
         // 所以只清其中的足跡；同步流水（moonmoon_points_*）要留著，否則登出就能重置每日上限。
         const keysToClear = [
           'moonmoon_device_id',
@@ -248,7 +255,8 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
       receive(session?.user ?? null);
     });
 
-    return () => { alive = false; subscription.unsubscribe(); };
+    const stopStampSync = startStampSync();
+    return () => { alive = false; subscription.unsubscribe(); stopStampSync(); };
   }, []);
 
   const signInWithGoogle = async (returnTo?: string, options?: { force?: boolean }) => {

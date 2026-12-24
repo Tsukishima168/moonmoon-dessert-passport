@@ -23,6 +23,7 @@ import {
     getUnlockedStampCount,
 } from '../passportUtils';
 import { trackEvent, trackOutboundNavigation } from '../analytics';
+import { hasStoredMemberPassport } from '../src/lib/accountStorage';
 import { getNextMission, type JourneyMode } from '../src/lib/memberJourney';
 
 interface BadgeJourneyProps {
@@ -111,6 +112,9 @@ const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStamp
     return (
         <div className="space-y-4">
             {stampNotice && <p role="status">{stampNotice}</p>}
+            {hasStoredMemberPassport() && (
+                <p className="text-xs leading-relaxed text-brand-black/65">之前收集的印章保存在會員帳號裡，登入後就會出現。</p>
+            )}
             <div className="rounded-2xl border-2 border-brand-black bg-white p-4">
                 <div className="member-journey-heading"><h3>從一件小事開始集章</h3><span>探索進度 {unlockedCount} / {totalStamps}</span></div>
                 <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="選擇任務情境">
@@ -124,7 +128,7 @@ const BadgeJourney: React.FC<BadgeJourneyProps> = ({ mode, onModeChange, onStamp
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-brand-black/65">
                     {mode === 'online' ? '例如先完成免費 MBTI 測驗，下次回來再查看護照紀錄。' : '到店後才使用定位或掃描現場 QR；集章獎勵尚未開放。'}
-                    印章探索進度先保留在此裝置，跨站足跡不會自動換成印章。
+                    登入後，印章會存進會員帳號，換手機也看得到；跨站足跡不會自動換成印章。
                 </p>
             </div>
             {/* ─── Next Action Card ─── */}

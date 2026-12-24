@@ -1,9 +1,9 @@
 import { PassportState, Achievement, PointTransaction, RedeemableItem } from './types';
 import { ACHIEVEMENTS, STAMPS, REDEEMABLE_ITEMS } from './constants';
 import { supabase } from './src/lib/supabase';
+import { passportKey } from './src/lib/accountStorage';
 import { processIncomingPointsSync, stripPointsSyncParams, type IncomingPointsSyncResult } from './src/lib/pointsSyncGuard';
 
-const STORAGE_KEY = 'moonmoon_passport';
 const DEVICE_ID_KEY = 'moonmoon_device_id';
 
 function getJourneyStamps() {
@@ -64,7 +64,7 @@ function dispatchPointsUpdated(balance: number, delta: number, reason: string) {
 
 export function getPassportState(requireReadable = false): PassportState {
     try {
-        const stored = localStorage.getItem(STORAGE_KEY);
+        const stored = localStorage.getItem(passportKey());
         if (stored) {
             const parsed = JSON.parse(stored);
             // Migration & Defaults
@@ -77,7 +77,8 @@ export function getPassportState(requireReadable = false): PassportState {
                 points: parsed.points || 0,
                 pointsHistory: parsed.pointsHistory || [],
                 createdAt: parsed.createdAt || Date.now(),
-                lastUpdatedAt: parsed.lastUpdatedAt || Date.now()
+                lastUpdatedAt: parsed.lastUpdatedAt || Date.now(),
+                ...(parsed.mergedFrom ? { mergedFrom: parsed.mergedFrom } : {})
             };
         }
     } catch (error) {
@@ -130,7 +131,7 @@ export function unlockStamp(stampId: string): StampResult {
         state.unlockedStamps.push(stampId);
         state.lastUpdatedAt = Date.now();
         achievements = checkAchievements(state);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(passportKey(), JSON.stringify(state));
     } catch {
         return { status: 'unsaved' };
     }
@@ -138,12 +139,28 @@ export function unlockStamp(stampId: string): StampResult {
     return { status: 'added', achievements };
 }
 
+/** 併入雲端的印章（只增不減，不觸發蓋章慶祝）。回傳本機是否有變動。 */
+export function restoreStamps(stampIds: string[]): boolean {
+    try {
+        const state = getPassportState(true);
+        const missing = stampIds.filter(id => typeof id === 'string' && !state.unlockedStamps.includes(id));
+        if (missing.length === 0) return false;
+        state.unlockedStamps.push(...missing);
+        state.lastUpdatedAt = Date.now();
+        checkAchievements(state);
+        localStorage.setItem(passportKey(), JSON.stringify(state));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export function markRewardRedeemed(tierId: string): void {
     const state = getPassportState();
     if (!state.redeemedRewards.includes(tierId)) {
         state.redeemedRewards.push(tierId);
         state.lastUpdatedAt = Date.now();
-        safeSetItem(STORAGE_KEY, JSON.stringify(state));
+        safeSetItem(passportKey(), JSON.stringify(state));
     }
 }
 
@@ -189,7 +206,7 @@ export function markSiteVisited(siteId: string): void {
     if (!state.visitedSites.includes(siteId)) {
         state.visitedSites.push(siteId);
         state.lastUpdatedAt = Date.now();
-        safeSetItem(STORAGE_KEY, JSON.stringify(state));
+        safeSetItem(passportKey(), JSON.stringify(state));
     }
 }
 
@@ -200,18 +217,18 @@ export function getVisitedSites(): string[] {
 
 /**
  * 登出時只忘記「造訪足跡」：足跡會寫回雲端，留著會混進下一位登入者的帳號。
- * 印章、徽章、遊戲積分與已兌換紀錄只存在這台裝置、沒有雲端備份，不能跟著清掉。
+ * 印章另有雲端備份（src/lib/stampSync.ts），但徽章、遊戲積分與已兌換紀錄只存在這台裝置，不能跟著清掉。
  */
 export function forgetVisitedSites(): void {
     const state = getPassportState();
     if (state.visitedSites.length === 0) return;
     state.visitedSites = [];
     state.lastUpdatedAt = Date.now();
-    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    safeSetItem(passportKey(), JSON.stringify(state));
 }
 
 export function resetPassport(): void {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(passportKey());
 }
 
 export function emitStampUnlockedEvent(stampId: string) {
@@ -275,7 +292,7 @@ export function addPassportPoints(
         state.pointsHistory.splice(0, state.pointsHistory.length - 200);
     }
 
-    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    safeSetItem(passportKey(), JSON.stringify(state));
     dispatchPointsUpdated(state.points, amount, type);
 
     // Async 寫入 Supabase（失敗不影響本機）
@@ -325,7 +342,7 @@ export function redeemItem(itemId: string): { success: boolean; newBalance: numb
         state.pointsHistory.splice(0, state.pointsHistory.length - 200);
     }
 
-    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    safeSetItem(passportKey(), JSON.stringify(state));
     dispatchPointsUpdated(state.points, -item.pointsCost, `redeem:${item.id}`);
     return { success: true, newBalance: state.points };
 }
@@ -343,7 +360,7 @@ export function recordServerRewardRedemption(itemId: string): void {
 
     state.redeemedRewards.push(itemId);
     state.lastUpdatedAt = Date.now();
-    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+    safeSetItem(passportKey(), JSON.stringify(state));
 }
 
 /**

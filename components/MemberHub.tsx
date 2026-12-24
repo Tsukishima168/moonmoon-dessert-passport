@@ -136,6 +136,16 @@ const MemberHub: React.FC<MemberHubProps> = ({ onProfileSnapshotChange }) => {
         });
     }, [mbtiType, onProfileSnapshotChange, stampCount, visitedSites.length]);
 
+    // 登入併入或雲端讀回印章後更新章數
+    useEffect(() => {
+        const refresh = () => {
+            const known = new Set(STAMPS.map(stamp => stamp.id));
+            setStampCount(getPassportState().unlockedStamps.filter(id => known.has(id)).length);
+        };
+        document.addEventListener('kiwimu:passport_migrated', refresh);
+        return () => document.removeEventListener('kiwimu:passport_migrated', refresh);
+    }, []);
+
     const handleSiteClick = (siteId: string, url: string) => {
         // If user clicks a site from the passport, we track and potentially mark
         // Although visit is usually confirmed when they come BACK from that site

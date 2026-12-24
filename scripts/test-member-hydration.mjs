@@ -99,7 +99,7 @@ const lockCheck = staffLockSql.indexOf('>= 20 THEN');
 assert(lockCheck > 0 && lockCheck < staffLockSql.indexOf('sha256(convert_to(p_staff_password'), 'Lockout check must run before password comparison');
 assert(!/->> 'x-(forwarded-for|real-ip)'/.test(staffLockSql), 'Staff lock must not trust spoofable headers');
 
-// 登出（含登入過期）不能刪掉只存在本機的印章與積分，只清會回寫雲端的資料
+// 登出（含登入過期）不能刪掉本機的印章與積分（依帳號分開存），只清會回寫雲端的資料
 const authContextSource = fs.readFileSync(new URL('../src/contexts/SupabaseAuthContext.tsx', import.meta.url), 'utf8');
 const keysToClear = authContextSource.match(/const keysToClear = \[([\s\S]*?)\]/)?.[1] ?? '';
 assert(keysToClear.includes("'user_mbti_result'"), 'Sign-out must clear the previous member MBTI cache');
