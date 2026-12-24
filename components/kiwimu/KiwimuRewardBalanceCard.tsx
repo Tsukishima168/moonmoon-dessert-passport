@@ -58,7 +58,7 @@ export const KiwimuRewardBalanceCard: React.FC<KiwimuRewardBalanceCardProps> = (
           )}
         </div>
       ) : (
-        <p className="m-0 mt-3 text-xs font-semibold leading-relaxed text-white/90">每日簽到可累積可兌換點數。登入後的自取訂單，取貨完成後每滿 NT$100 累積 1 點；第一次把 MBTI 測驗結果存進帳號，送 5 點。</p>
+        <p className="m-0 mt-3 text-xs font-semibold leading-relaxed text-white/90">每日簽到可累積可兌換點數。登入後的自取訂單，取貨完成後實付每滿 NT$100 累積 1 點；第一次把主站 V1 經典人格測驗的結果存進帳號，送 5 點。</p>
       )}
 
       {status === 'guest' && (
