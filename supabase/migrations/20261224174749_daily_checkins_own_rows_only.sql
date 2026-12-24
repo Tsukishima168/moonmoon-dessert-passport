@@ -1,15 +1,7 @@
--- 每日簽到紀錄只能由登入者讀寫本人。原本 allow_select_checkins／allow_insert_checkins 對所有人開放。
+-- 每日簽到舊紀錄（daily_checkins）只能由登入者讀寫本人。原本對所有人開放。2026-12-25 已套用正式庫。
 --
--- 會員的 device_id 就是 auth.uid()（前端登入時設定），舊資料的 user_id 全是空的，所以兩個欄位都認。
--- 五站只有 passport 使用這張表（2026-12-23 grep 其他四站 origin/main，資料庫函式與 view 也沒有引用）。
--- 訪客（隨機 device_id）的舊紀錄保留在表裡，但前端不再能讀；它們只是同一台裝置的備份，本機本來就有。
---
--- 新舊前端並存：
---   * 舊版會員：查詢與寫入都帶 device_id = 自己的 user id、不帶 user_id，符合下面的規則。
---     舊版用 ON CONFLICT DO UPDATE，需要 UPDATE 權限才能執行，所以 authenticated 的 UPDATE 保留；
---     沒有 UPDATE 規則，實際上改不了任何一列（和現在相同）。
---   * 舊版訪客：雲端讀寫會被拒絕，前端改用本機天數，簽到照常完成。
---   所以這支和新版前端誰先上線都可以。
+-- 現行前端不用這張表（2026-12-24 起簽到改走 member_daily_checkin／member_checkins）。
+-- 這裡的權限只為還沒更新的舊頁面保留；舊頁面的訪客被拒絕時只記警告，不會中斷。
 -- 可重複執行。
 --
 -- 還原：
