@@ -45,7 +45,7 @@ export default function RedeemPage() {
 
   async function handleRewardFulfill(e: React.FormEvent) {
     e.preventDefault()
-    const code = redemptionCode.trim().toUpperCase()
+    const code = redemptionCode.replace(/\s/g, '').toUpperCase()
     if (code.length < 10) { setRedeemError('請輸入完整兌換碼'); return }
     if (!pwInput.trim()) { setRedeemError('請輸入店員密碼'); return }
 
@@ -105,6 +105,17 @@ export default function RedeemPage() {
               護照布丁
             </button>
           </div>
+
+          {mode === 'reward' && (
+            <div className="redeem-checklist">
+              <strong>核銷前確認</strong>
+              <ul>
+                <li>客人這次有消費，金額不限</li>
+                <li>每筆消費用一張</li>
+                <li>沒有和扭蛋獎品、優惠碼一起用</li>
+              </ul>
+            </div>
+          )}
 
           <form onSubmit={mode === 'reward' ? handleRewardFulfill : handleRedeem} className="redeem-form">
             <input
@@ -172,6 +183,7 @@ export default function RedeemPage() {
               <p className="redeem-result-title">✓ 核銷完成</p>
               <p className="redeem-result-body">{fulfilledReward.reward_name}</p>
               <p className="redeem-result-note">兌換碼 {fulfilledReward.redemption_code} 已核銷</p>
+              <button type="button" className="member-button mt-4" onClick={() => { setFulfilledReward(null); setRedemptionCode('') }}>核銷下一張</button>
             </div>
           )}
 

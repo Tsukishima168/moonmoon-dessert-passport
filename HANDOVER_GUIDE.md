@@ -48,7 +48,7 @@
 - `src/lib/supabase.ts` 是唯一 Supabase client
 - `src/api/points.ts` 已對齊 `point_transactions`
 - `supabase/migrations/002_rls_security_fix.sql` 已反映目前 RLS 修正
-- `adjust_points` RPC 用於點數寫入
+- 每日簽到用 `member_daily_checkin` RPC，由伺服器計點
 
 近期重點：
 - passports / invitations / redemptions / point_transactions 已收斂為 own-only RLS

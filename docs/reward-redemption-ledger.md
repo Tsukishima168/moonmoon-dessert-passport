@@ -29,8 +29,21 @@ The RPC:
 6. Inserts `point_transactions`.
 7. Returns the new balance plus a `redemption_code`.
 
-Only after this RPC succeeds does the UI mirror the result into local Passport
-state and show the voucher code.
+Each member can redeem at most twice per Taipei calendar month (cancelled rows do
+not count); the third attempt returns `monthly_limit_reached`. The profile row is
+locked before counting, so parallel requests cannot exceed the limit.
+
+`RewardShop` lists only the items the client can read as `is_active = true`. With no
+active item the tab stays hidden, unless the member already holds vouchers.
+**To open redemption, activate the three items through a migration; no deploy is needed.**
+
+## Daily Check-in
+
+`member_daily_checkin()` decides the day, streak and points (day 3 = 1, day 7 = 2, then
+the cycle restarts) and writes `member_checkins`, which clients cannot access directly.
+`member_checkin_status()` is the read side. The old `adjust_points(int, text)` stays only
+for cached clients: it ignores the amount and applies the same rule.
+Sandbox test: `scripts/regression-checkin.sql`.
 
 ## Staff Flow
 

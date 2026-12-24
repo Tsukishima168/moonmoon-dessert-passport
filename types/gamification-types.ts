@@ -9,7 +9,7 @@ export type PointSource = 'passport' | 'gacha' | 'mbti' | 'shop';
 
 // 對應 Supabase point_transactions.action 欄位
 export type PointAction =
-    | 'daily_checkin'   // +1~5 pts（連續天加成）
+    | 'daily_checkin'   // 規則在 src/lib/checkinService.ts
     | 'mbti_complete'   // +2 pts（每週限一次）
     | 'share_result'    // +2 pts（每週限一次）
     | 'gacha_earn'      // +N pts（轉盤獎勵）
@@ -30,31 +30,6 @@ export interface PointTransaction {
     source?: PointSource;
     timestamp: number;           // Unix ms（localStorage）
     created_at?: string;         // ISO string（Supabase）
-}
-
-// ─── 連續簽到獎勵表 ──────────────────────────────────────
-// 對應 PWA_遊戲化留存系統.md §3-2
-export const STREAK_BONUS_TABLE: Record<number, number> = {
-    1: 1,
-    2: 1,
-    3: 2,
-    4: 2,
-    5: 3,
-    6: 3,
-    7: 5, // Day 7 大獎
-};
-
-/**
- * 根據連續簽到天數計算應得點數
- * 斷簽不歸零，但 streak 重置到 1
- *
- * 連簽 7 天以上一律維持 5 點（不循環回 1）：必須與伺服端 src/lib/checkinService.ts 的
- * calcStreakPoints 一致（>=7 → 5、>=5 → 3、>=3 → 2、其餘 1）。伺服端是真相；
- * 前端若先顯示別的數字，簽到後又會出現一筆「補正」流水。
- */
-export function getCheckinPoints(streakCount: number): number {
-    if (streakCount >= 7) return STREAK_BONUS_TABLE[7];
-    return STREAK_BONUS_TABLE[Math.max(1, Math.floor(streakCount))] ?? 1;
 }
 
 // ─── 任務定義 ──────────────────────────────────────────────

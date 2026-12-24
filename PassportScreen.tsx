@@ -20,8 +20,6 @@ import {
     calculateUserLevel,
     getVisitedSites,
     addPassportPoints,
-    canCheckinToday,
-    getLocalCheckinStreak,
 } from './passportUtils';
 import BadgeJourney from './components/BadgeJourney';
 import PassportHomeDashboard from './components/PassportHomeDashboard';
@@ -30,6 +28,7 @@ import MemberHub from './components/MemberHub';
 import ProfileCenter from './components/ProfileCenter';
 import CheckinCard from './components/CheckinCard';
 import CheckinModal from './components/CheckinModal';
+import RewardShop from './components/RewardShop';
 import { KiwimuAchievementModal } from './components/kiwimu/KiwimuAchievementModal';
 import { KiwimuPanel } from './components/kiwimu/KiwimuPanel';
 import { KiwimuRewardTierCard } from './components/kiwimu/KiwimuRewardTierCard';
@@ -50,6 +49,8 @@ import {
 } from './src/lib/profileCenter';
 import { readStoredMbtiResult } from './src/lib/mbtiResult';
 import { parseJourneyMode, type JourneyMode } from './src/lib/memberJourney';
+import { useCheckin } from './src/lib/useCheckin';
+import { useRewards } from './src/lib/useRewards';
 
 
 interface PassportScreenProps {
@@ -137,8 +138,6 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
     const [showCheckinModal, setShowCheckinModal] = useState(false);
     const [unlockedCount, setUnlockedCount] = useState(0);
     const [redeemedRewards, setRedeemedRewards] = useState<string[]>([]);
-    const [canDailyCheckin, setCanDailyCheckin] = useState(canCheckinToday);
-    const [checkinStreak, setCheckinStreak] = useState(getLocalCheckinStreak);
     const [locationError, setLocationError] = useState<string | null>(null);
     const [isCheckingLocation, setIsCheckingLocation] = useState(false);
     const [gpsDebug, setGpsDebug] = useState<GpsDebugInfo | null>(null);
@@ -146,6 +145,10 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
     const { isLoggedIn, profile } = useLiff();
     const { user, loading: authLoading, signInWithGoogle, signOut } = useSupabaseAuth();
+    const { status: checkinStatus, checkin, refresh: refreshCheckin } = useCheckin(user?.id ?? null);
+    const rewards = useRewards(user?.id ?? null);
+    // 兌換開放後，或手上已經有兌換券，才多出「點數兌換」分頁
+    const showRewardShop = rewards.open || rewards.coupons === null || Boolean(rewards.coupons?.length);
     const [signingOut, setSigningOut] = useState(false);
     const [points, setPoints] = useState(0);
     const [hubProfileSnapshot, setHubProfileSnapshot] = useState<{
@@ -215,8 +218,6 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
         const state = getPassportState();
         setUnlockedCount(getUnlockedStampCount());
         setRedeemedRewards(state.redeemedRewards);
-        setCanDailyCheckin(canCheckinToday());
-        setCheckinStreak(getLocalCheckinStreak());
         const storedMbti = readStoredMbtiResult();
         setHubProfileSnapshot({
             mbtiType: storedMbti?.mbtiType ?? null,
@@ -249,21 +250,14 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
             void refreshPoints();
         };
 
-        const handleDailyCheckin = () => {
-            setCanDailyCheckin(canCheckinToday());
-            setCheckinStreak(getLocalCheckinStreak());
-        };
-
         document.addEventListener('kiwimu:points_earned', handleExternalPoints);
         document.addEventListener('kiwimu:passport_migrated', handlePassportMigrated);
         document.addEventListener('passport-points-updated', handlePointsUpdated);
-        document.addEventListener('daily-checkin', handleDailyCheckin);
 
         return () => {
             document.removeEventListener('kiwimu:points_earned', handleExternalPoints);
             document.removeEventListener('kiwimu:passport_migrated', handlePassportMigrated);
             document.removeEventListener('passport-points-updated', handlePointsUpdated);
-            document.removeEventListener('daily-checkin', handleDailyCheckin);
         };
     }, [isLoggedIn, profile, refreshPoints, user]);
 
@@ -490,6 +484,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
     const nextRewardTier =
         REWARD_TIERS.find((reward) => !redeemedRewards.includes(reward.id)) || null;
     const handleOpenCheckin = () => {
+        void refreshCheckin();
         setShowCheckinModal(true);
         trackEvent('checkin_card_tapped', { source: activeTab });
     };
@@ -501,7 +496,10 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                     <button type="button" className="member-back" onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />月島首頁</button>
                 </header>
                 <div className="member-content">
-                    <KiwimuTabs tabs={PASSPORT_TABS} activeTab={activeTab} onChange={setActiveTab} />
+                    <KiwimuTabs tabs={showRewardShop ? [...PASSPORT_TABS, { key: 'rewards' as const, label: '點數兌換' }] : PASSPORT_TABS} activeTab={activeTab} onChange={setActiveTab} />
+                    {activeTab === 'rewards' && showRewardShop && (
+                        <RewardShop items={rewards.items} coupons={rewards.coupons} onRedeemed={() => { void rewards.reload(); void refreshPoints(); }} />
+                    )}
                     {activeTab === 'rewards' && <div className="member-section-heading"><div><p className="member-eyebrow">STAMP REWARDS</p><h2>集章獎勵說明</h2></div><button type="button" className="member-link" onClick={() => setActiveTab('hub')}>回會員首頁<ArrowLeft size={16} aria-hidden="true" /></button></div>}
                     {locationError && (
                         <div className="mb-6 p-4 bg-red-50 border-2 border-red-200 rounded-2xl animate-shake flex items-start gap-3">
@@ -516,7 +514,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                             <ShieldCheck size={24} className="text-brand-green" />
                             <div>
                                 <h3 className="text-sm font-black text-brand-black uppercase">登入後查看會員紀錄</h3>
-                                <p className="text-[12px] text-gray-500 font-bold mt-1">登入後可查看會員資料與訂單；探索印章先保留在此裝置，實體獎勵兌換尚未開放。</p>
+                                <p className="text-[12px] text-gray-500 font-bold mt-1">登入後可查看會員資料與訂單；探索印章先保留在此裝置，集章獎勵尚未開放。</p>
                             </div>
                             <button
                                 disabled={authLoading}
@@ -532,7 +530,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                     {activeTab === 'journey' && (
                         <div className="space-y-4">
                             {/* ─── Daily Check-in (prominent placement) ─── */}
-                            {user ? <CheckinCard onOpen={handleOpenCheckin} /> : <div className="member-guest-checkin"><CalendarDays size={19} aria-hidden="true" /><span>登入會員後，可開啟每日簽到。</span><button type="button" className="member-link" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? '確認中…' : 'Google 登入'}<ArrowRight size={15} aria-hidden="true" /></button></div>}
+                            {user ? <CheckinCard status={checkinStatus} onOpen={handleOpenCheckin} /> : <div className="member-guest-checkin"><CalendarDays size={19} aria-hidden="true" /><span>登入會員後，可開啟每日簽到。</span><button type="button" className="member-link" disabled={authLoading} onClick={() => void signInWithGoogle()}>{authLoading ? '確認中…' : 'Google 登入'}<ArrowRight size={15} aria-hidden="true" /></button></div>}
 
                             {gpsDebug && (
                                 <KiwimuPanel
@@ -598,7 +596,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                         <div className="space-y-4">
                             <KiwimuSectionIntro eyebrow="Stamp Milestones">
                                 <p>
-                                    查看集章里程碑。實體獎勵兌換尚未開放；集滿章數不代表已領取。
+                                    查看集章里程碑。集章獎勵尚未開放；集滿章數不代表已領取。
                                 </p>
                             </KiwimuSectionIntro>
                             {REWARD_TIERS.map((reward) => {
@@ -632,8 +630,9 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                 mbtiType={hubProfileSnapshot.mbtiType}
                                 hasIdentity={Boolean(user?.id)}
                                 userId={user?.id ?? null}
-                                canCheckin={canDailyCheckin}
-                                checkinStreak={checkinStreak}
+                                canCheckin={checkinStatus ? !checkinStatus.checkedToday : null}
+                                checkinStreak={checkinStatus?.streak ?? 0}
+                                redeemOpen={rewards.open}
                                 nextReward={
                                     nextRewardTier
                                         ? {
@@ -682,13 +681,16 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                 </div>
 
                 {/* ─── Checkin Modal ─── */}
-                {showCheckinModal && (
+                {showCheckinModal && user && (
                     <CheckinModal
-                        onClose={() => setShowCheckinModal(false)}
-                        onCheckinComplete={(balance) => {
-                            setPoints(balance);
-                            void refreshPoints();
+                        key={user.id}
+                        status={checkinStatus}
+                        onCheckin={async () => {
+                            const result = await checkin();
+                            if (result) void refreshPoints();
+                            return result;
                         }}
+                        onClose={() => setShowCheckinModal(false)}
                     />
                 )}
 

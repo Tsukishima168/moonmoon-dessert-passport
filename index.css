@@ -460,3 +460,79 @@ aside.ku-universe-rail {
 @keyframes stamp-veil { 0%, 100% { opacity: 0; } 10%, 82% { opacity: 1; } }
 @keyframes stamp-drop { 0% { opacity: 0; scale: 1.9; } 62% { opacity: 1; scale: .93; } 80% { scale: 1.03; } 100% { scale: 1; } }
 @keyframes stamp-ink { from { opacity: .55; scale: 1; } to { opacity: 0; scale: 1.28; } }
+
+/* 每日簽到與點數兌換（2026-12-24） */
+.member-button-dark { background:#1f2f1f; color:#f5f0e8; border-color:transparent; }
+.member-button-dark:hover { background:#304f2f; }
+.member-dialog { width:min(calc(100% - 32px),420px); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:0; border-radius:22px; background:#fffdf7; color:var(--member-ink); overflow:auto; overscroll-behavior:contain; }
+.member-dialog::backdrop { background:#10211599; }
+.member-dialog-body { padding:26px; font-size:14px; line-height:1.8; }
+.member-dialog h2 { font-size:21px; font-weight:700; line-height:1.5; }
+.member-dialog p { margin-top:10px; color:var(--member-muted); }
+.member-dialog-actions { display:flex; gap:10px; margin-top:22px; }
+.member-dialog-actions .member-button { flex:1; padding-inline:12px; }
+.checkin-card { display:flex; align-items:center; gap:14px; width:100%; padding:16px 18px; border:1px solid transparent; border-radius:16px; background:var(--member-gold); color:var(--member-ink); text-align:left; }
+.checkin-card.is-done { background:#fffdf7; border-color:var(--member-line); }
+.checkin-card-copy { flex:1; min-width:0; }
+.checkin-card-copy strong { display:block; font-size:16px; line-height:1.5; }
+.checkin-card-copy small { margin-left:8px; font-size:12px; font-weight:500; }
+.checkin-card-copy>span { display:block; font-size:13px; line-height:1.6; color:#414a3c; }
+.checkin-card-action { display:inline-flex; align-items:center; gap:2px; font-size:14px; font-weight:600; white-space:nowrap; }
+.checkin-dialog .member-dialog-body { padding:0; }
+.checkin-head { display:flex; justify-content:space-between; gap:12px; padding:22px 16px 18px 24px; background:#1f3527; color:#f8f4e9; }
+.checkin-head .member-eyebrow { margin:0; color:#d7ceac; }
+.checkin-head p:last-child { margin-top:2px; color:#d7ddd0; }
+.checkin-head button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; margin-top:-8px; color:#f8f4e9; }
+.checkin-cycle { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:20px 14px 4px; list-style:none; text-align:center; }
+.checkin-cycle span { display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin-inline:auto; border:1px solid var(--member-line); border-radius:50%; font-size:14px; font-weight:600; color:var(--member-muted); }
+.checkin-cycle .has-points span { border:2px solid #b7a44e; color:var(--member-ink); }
+.checkin-cycle .is-done span { background:#304f2f; border-color:#304f2f; color:#f5f0e8; }
+.checkin-cycle small { display:block; margin-top:4px; min-height:20px; font-size:12px; font-weight:600; color:#304f2f; }
+.checkin-month { padding:12px 22px 6px; }
+.checkin-month h3 { font-size:14px; font-weight:600; }
+.checkin-month p { margin-top:8px; font-size:12px; }
+.checkin-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px 0; margin-top:8px; justify-items:center; }
+.checkin-grid :is(small,span) { display:flex; align-items:center; justify-content:center; width:30px; height:30px; font-size:13px; color:var(--member-muted); }
+.checkin-grid small { height:22px; font-size:12px; }
+.checkin-grid .is-today { box-shadow:inset 0 0 0 1.5px #304f2f; border-radius:50%; color:var(--member-ink); font-weight:700; }
+.checkin-grid .is-done { background:var(--member-gold); border-radius:50%; color:var(--member-ink); font-weight:700; }
+.checkin-action { display:grid; gap:12px; padding:12px 22px 24px; }
+.checkin-action small { font-size:12px; line-height:1.7; color:var(--member-muted); }
+.checkin-done { margin:0!important; padding:14px; border-radius:12px; background:#e6ebda; text-align:center; }
+.checkin-done strong { display:block; font-size:16px; color:var(--member-ink); }
+.reward-shop { margin-bottom:36px; }
+.reward-error { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.reward-error span { flex:1; }
+.reward-error button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-12px -10px -12px 0; }
+.reward-balance { padding:24px 26px; border-radius:20px; background:#1f3527; color:#d7ddd0; font-size:13px; line-height:1.8; }
+.reward-balance-label { display:flex; align-items:center; gap:8px; color:#d7ceac; }
+.reward-balance-value { font-family:'JetBrains Mono',monospace; font-size:40px; line-height:1.4; color:#f8f4e9; }
+.reward-balance-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-top:12px; }
+.reward-balance-game { margin-top:12px; padding-top:10px; border-top:1px solid #f8f4e930; font-size:12px; }
+.reward-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.reward-card { display:flex; flex-direction:column; gap:12px; padding:22px; border:1px solid var(--member-line); border-radius:16px; background:#fffdf7; }
+.reward-card-copy { flex:1; }
+.reward-card h3 { font-size:17px; font-weight:700; line-height:1.5; }
+.reward-card p { margin-top:4px; font-size:13px; line-height:1.7; color:var(--member-muted); }
+.reward-card-cost { font-size:20px; }
+.reward-card .member-button:disabled { background:#e6e8d9; color:#4f5846; opacity:1; }
+.reward-rules { display:grid; gap:4px; margin-top:18px; padding-left:20px; list-style:disc; font-size:13px; line-height:1.8; color:var(--member-muted); }
+.reward-closed { font-size:14px; line-height:1.8; color:var(--member-muted); }
+.reward-coupons { margin-top:28px; font-size:13px; line-height:1.8; color:var(--member-muted); }
+.reward-coupons h3 { margin-bottom:8px; font-size:17px; font-weight:700; color:var(--member-ink); }
+.reward-coupons ul { display:grid; gap:10px; list-style:none; padding:0; }
+.reward-coupons li { padding:14px 18px; border:1px solid var(--member-line); border-radius:14px; }
+.reward-coupons li>div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 14px; }
+.reward-coupons .is-usable { background:#fffdf7; border-color:#b7a44e; }
+.reward-coupons .is-usable strong { color:var(--member-ink); font-size:15px; }
+:is(.reward-coupons,.reward-code) code { display:block; font-family:'JetBrains Mono',monospace; font-size:21px; font-weight:700; letter-spacing:.08em; color:var(--member-ink); overflow-wrap:anywhere; user-select:all; }
+.reward-code { margin-top:16px; padding:16px; border:1px dashed #b7a44e; border-radius:14px; text-align:center; }
+.reward-code :is(span,small) { font-size:12px; color:var(--member-muted); }
+.redeem-checklist { padding:14px 18px; border-radius:12px; background:#fffdf8; font-size:14px; line-height:1.8; }
+.redeem-checklist strong { display:block; }
+.redeem-checklist ul { padding-left:20px; list-style:disc; }
+@media (max-width:760px) {
+ .reward-grid { grid-template-columns:1fr; }
+ .reward-card { display:grid; grid-template-columns:auto 1fr auto; align-items:center; padding:18px; }
+ .reward-card .member-button { grid-column:1/-1; }
+}

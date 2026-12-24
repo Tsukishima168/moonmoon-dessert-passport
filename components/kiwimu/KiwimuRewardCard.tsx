@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   CakeSlice,
-  Coins,
   CupSoda,
   Gift,
   type LucideIcon,
@@ -14,104 +13,52 @@ interface KiwimuRewardCardProps {
   /** 伺服器端可兌換點數；status 非 ready 時為 null。 */
   userPoints: number | null;
   status: RewardBalanceStatus;
+  /** 本月已達兌換上限 */
+  limitReached?: boolean;
   onRedeem: (reward: RedeemableItem) => void;
 }
 
-const REWARD_ICON_MAP: Record<string, { Icon: LucideIcon; accent: string; bg: string }> = {
-  drink_hundred: { Icon: CupSoda, accent: '#0f766e', bg: '#d1fae5' },
-  pudding_classic: { Icon: CakeSlice, accent: '#b45309', bg: '#fef3c7' },
-  crepe_slice: { Icon: CakeSlice, accent: '#c2410c', bg: '#ffedd5' },
+const REWARD_ICON_MAP: Record<string, LucideIcon> = {
+  drink_hundred: CupSoda,
+  pudding_classic: CakeSlice,
+  crepe_slice: CakeSlice,
 };
 
 export const KiwimuRewardCard: React.FC<KiwimuRewardCardProps> = ({
   reward,
   userPoints,
   status,
+  limitReached = false,
   onRedeem,
 }) => {
   const isGuest = status === 'guest';
-  const canAfford = status === 'ready' && userPoints !== null && userPoints >= reward.pointsCost;
+  const hasPoints = status === 'ready' && userPoints !== null && userPoints >= reward.pointsCost;
   // 訪客可以點「登入後兌換」；讀取中／讀取失敗時不得讓人兌換
-  const isClickable = canAfford || isGuest;
-  const buttonLabel = canAfford
-    ? '立即兌換'
-    : isGuest
-      ? '登入後兌換'
-      : status === 'loading'
-        ? '讀取點數中…'
-        : status === 'error'
-          ? '暫時無法兌換'
-          : `還需 ${reward.pointsCost - (userPoints ?? 0)} 點`;
-  const categoryLabel =
-    reward.category === 'drink'
-      ? '飲品'
-      : reward.category === 'dessert'
-        ? '甜點'
-        : '周邊';
-  const iconMeta = REWARD_ICON_MAP[reward.id] ?? {
-    Icon: Gift,
-    accent: '#92400e',
-    bg: '#fef3c7',
-  };
-  const RewardIcon = iconMeta.Icon;
+  const isClickable = (hasPoints && !limitReached) || isGuest;
+  const buttonLabel = isGuest
+    ? '登入後兌換'
+    : status === 'loading'
+      ? '讀取點數中…'
+      : status === 'error'
+        ? '暫時無法兌換'
+        : !hasPoints
+          ? `還需 ${reward.pointsCost - (userPoints ?? 0)} 點`
+          : limitReached
+            ? '本月已換滿'
+            : '立即兌換';
+  const RewardIcon = REWARD_ICON_MAP[reward.id] ?? Gift;
 
   return (
-    <div
-      className={`relative flex flex-col items-center gap-2.5 rounded-2xl border-2 px-4 py-5 transition-all ${
-        canAfford
-          ? 'border-[#f0c070] bg-[linear-gradient(135deg,#fff9f0_0%,#fff3e0_100%)]'
-          : 'border-[#e0e0e0] bg-[#f5f5f5] opacity-65'
-      }`}
-    >
-      <span
-        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-          reward.category === 'drink'
-            ? 'bg-[#e3f2fd] text-[#1565c0]'
-            : reward.category === 'dessert'
-              ? 'bg-[#fff3e0] text-[#e65100]'
-              : 'bg-[#ede7f6] text-[#6a1b9a]'
-        }`}
-      >
-        {categoryLabel}
-      </span>
-
-      <div
-        className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl"
-        style={{
-          background: iconMeta.bg,
-          color: iconMeta.accent,
-          border: `1px solid ${canAfford ? iconMeta.accent : '#d1d5db'}`,
-        }}
-      >
-        <RewardIcon size={34} strokeWidth={2.2} />
+    <article className="reward-card">
+      <span className="member-icon"><RewardIcon size={24} aria-hidden="true" /></span>
+      <div className="reward-card-copy">
+        <h3>{reward.name}</h3>
+        <p>{reward.description}</p>
       </div>
-
-      <h3 className="m-0 text-center text-[15px] font-bold text-[#3d2c00]">
-        {reward.name}
-      </h3>
-      <p className="m-0 min-h-9 text-center text-xs leading-normal text-[#8d6e63]">
-        {reward.description}
-      </p>
-      <div
-        className={`flex items-center gap-1.5 text-lg font-extrabold ${
-          canAfford ? 'text-[#e65100]' : 'text-[#9e9e9e]'
-        }`}
-      >
-        <Coins size={18} />
-        <span>{reward.pointsCost} 點</span>
-      </div>
-
-      <button
-        onClick={() => onRedeem(reward)}
-        disabled={!isClickable}
-        className={`w-full rounded-[10px] py-2.5 text-sm font-bold text-white transition-all ${
-          isClickable
-            ? 'cursor-pointer bg-linear-to-r from-[#ff8f00] to-[#ffa000]'
-            : 'cursor-not-allowed bg-[#bdbdbd]'
-        }`}
-      >
+      <strong className="reward-card-cost">{reward.pointsCost} 點</strong>
+      <button type="button" className="member-button member-button-dark" onClick={() => onRedeem(reward)} disabled={!isClickable}>
         {buttonLabel}
       </button>
-    </div>
+    </article>
   );
 };

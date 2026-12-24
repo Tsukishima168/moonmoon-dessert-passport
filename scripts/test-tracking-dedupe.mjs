@@ -41,11 +41,11 @@ const MIN = 60_000;
 // 無法寫入（無痕模式）時照常送
 assert.equal(decideAuthConversion({ userId: 'u4', createdAt: T, lastSignInAt: T, now: T, storage: null }), 'sign_up');
 
-// 每日簽到：全站只有 passportUtils 送 passport_checkin（GPS 門市打卡另計）
+// 每日簽到：全站只有 checkinService 送 passport_checkin（GPS 門市打卡另計）
 const count = (path) => (fs.readFileSync(new URL(path, import.meta.url), 'utf8').match(/'passport_checkin'/g) || []).length;
-assert.equal(count('../passportUtils.ts'), 1);
+assert.equal(count('../passportUtils.ts'), 0);
 assert.equal(count('../components/CheckinModal.tsx'), 0);
-assert.equal(count('../src/lib/checkinService.ts'), 0);
+assert.equal(count('../src/lib/checkinService.ts'), 1);
 
 // GA4 page_location 帶回原始 utm
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');

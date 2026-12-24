@@ -79,7 +79,29 @@ export async function fulfillRewardRedemptionStaff(params: {
   return { data: result.redemption, error: null };
 }
 
-export async function getMyRewardRedemptions(): Promise<{ data: RewardRedemption[]; error: Error | null }> {
+/** 目前開放兌換的品項；RLS 只讓客戶端看到啟用中的列。讀不到回 null。 */
+export async function getActiveRewardIds(): Promise<string[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('reward_items').select('reward_id').eq('is_active', true);
+  return error || !data ? null : data.map((row) => row.reward_id as string);
+}
+
+export const MONTHLY_REDEEM_LIMIT = 2;
+
+/** 台灣時間本月已兌換幾次；上限由伺服器把關，這裡只用來提早說明。 */
+export function countThisMonth(redemptions: RewardRedemption[], now = Date.now()): number {
+  const month = (time: number) => new Date(time + 8 * 3_600_000).toISOString().slice(0, 7);
+  return redemptions.filter((row) => row.status !== 'cancelled' && month(Date.parse(row.issued_at)) === month(now)).length;
+}
+
+/** 兌換券目前的狀態：過期由到期時間判斷（資料庫的 status 不會自動改成 expired）。 */
+export function couponState(row: RewardRedemption, now = Date.now()): 'usable' | 'used' | 'expired' | 'cancelled' {
+  if (row.status === 'fulfilled') return 'used';
+  if (row.status === 'cancelled') return 'cancelled';
+  return row.status === 'expired' || Date.parse(row.expires_at) <= now ? 'expired' : 'usable';
+}
+
+export async function getMyRewardRedemptions(userId: string): Promise<{ data: RewardRedemption[]; error: Error | null }> {
   if (!supabase) {
     return { data: [], error: new Error('Supabase not configured') };
   }
@@ -87,6 +109,7 @@ export async function getMyRewardRedemptions(): Promise<{ data: RewardRedemption
   const { data, error } = await supabase
     .from('reward_redemptions')
     .select('id,reward_id,reward_name,reward_category,points_cost,redemption_code,status,issued_at,expires_at,fulfilled_at')
+    .eq('user_id', userId)
     .order('issued_at', { ascending: false })
     .limit(20);
 
