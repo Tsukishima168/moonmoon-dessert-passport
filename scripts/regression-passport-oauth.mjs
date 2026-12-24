@@ -237,6 +237,7 @@ const authContext = read('src/contexts/SupabaseAuthContext.tsx');
 const ssoBroker = read('src/lib/ssoBroker.ts');
 const rewardShop = read('components/RewardShop.tsx');
 const rewardsApi = read('src/api/rewards.ts');
+const rewardCatalogMigration = read('supabase/migrations/20261224022530_reward_catalog_v2.sql');
 const rewardLedgerMigration = read('supabase/migrations/20260621111241_reward_redemption_ledger.sql');
 
 assert(indexHtml.includes("const sensitiveParams = ['claim', 'claim_code', 'reward', 'email'];"), 'index.html sensitiveParams changed');
@@ -1009,15 +1010,15 @@ for (const code of [...redeemFixSql.matchAll(/'error',\s*'([a-z_]+)'/g)].map((m)
   assert(new RegExp(`\\b${code}:\\s*'`).test(rewardShop), `RewardShop has no user-facing message for redeem error "${code}"`);
 }
 assert(rewardsApi.includes("new Error(result.error || 'reward_redeem_failed')"), 'rewards API must surface the RPC error code to the UI');
-// 前端福利清單（constants.tsx）必須與 DB 種子（ledger migration）的 id／點數／分類一致，否則會是 reward_unavailable／reward_price_changed
+// 前端福利清單（constants.tsx）必須與 DB 最新清單（reward_catalog_v2 migration）的 id／點數／分類一致，否則會是 reward_unavailable／reward_price_changed
 {
   const constantsSource = read('constants.tsx');
   const itemsBlock = constantsSource.slice(constantsSource.indexOf('REDEEMABLE_ITEMS'));
   const uiItems = [...itemsBlock.slice(0, itemsBlock.indexOf('];')).matchAll(/id:\s*'([a-z_]+)'[\s\S]*?pointsCost:\s*(\d+),\s*category:\s*'(\w+)'/g)]
     .map((m) => `${m[1]}|${m[2]}|${m[3]}`).sort();
-  const seededItems = [...rewardLedgerMigration.matchAll(/\('([a-z_]+)',\s*'[^']*',\s*'[^']*',\s*(\d+),\s*'(\w+)',\s*'show-screen',\s*TRUE/g)]
+  const seededItems = [...rewardCatalogMigration.matchAll(/\('([a-z_]+)',\s*'[^']*',\s*'[^']*',\s*(\d+),\s*'(\w+)',\s*'show-screen',\s*(?:TRUE|FALSE)/g)]
     .map((m) => `${m[1]}|${m[2]}|${m[3]}`).sort();
-  assert(seededItems.length === 10, `reward_items seed should list 10 rows, found ${seededItems.length}`);
+  assert(seededItems.length === 3, `reward catalog v2 should list 3 rows, found ${seededItems.length}`);
   assertEqual(uiItems.join(','), seededItems.join(','), 'REDEEMABLE_ITEMS must match the reward_items seed (id|points|category)');
 }
 
