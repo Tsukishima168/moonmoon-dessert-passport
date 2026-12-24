@@ -383,6 +383,7 @@ export function handleIncomingPointsSync(): IncomingPointsSyncResult {
                     // Gacha 讀到就會刪掉；給 30 天是為了讓很久才回 Gacha 的人游標也能前進。
                     `max-age=${30 * 24 * 60 * 60}`,
                     'SameSite=Lax',
+                    ...(window.location.protocol === 'https:' ? ['Secure'] : []),
                 ].join('; ');
             },
             cleanUrl: () => {

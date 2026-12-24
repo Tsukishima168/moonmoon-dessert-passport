@@ -31,12 +31,19 @@ function harness(unlockedStamps = []) {
   let resolveFootprints, resolveMbti;
   const writes = [];
   const stampCounts = [];
+  const stampsState = [...unlockedStamps];
   let activeAuth = 'account-a';
   const context = {
     user: { id: 'account-a' },
     readStoredMbtiResult: () => null,
     setMbtiType: value => writes.push(['state-mbti', value]),
-    getPassportState: () => ({ unlockedStamps }),
+    getPassportState: () => ({ unlockedStamps: [...stampsState] }),
+    unlockStamp: id => {
+      writes.push(['unlock-stamp', id]);
+      if (stampsState.includes(id)) return { status: 'duplicate' };
+      stampsState.push(id);
+      return { status: 'added', achievements: [] };
+    },
     STAMPS,
     setStampCount: count => stampCounts.push(count),
     getVisitedSites: () => [],
@@ -79,10 +86,16 @@ const active = harness();
 active.settle();
 await flush();
 assert(active.writes.some(row => row[0] === 'local-mbti' && row[1] === 'INTJ'));
+assert(active.writes.some(row => row[0] === 'unlock-stamp' && row[1] === 'quiz_completed'), 'Cloud MBTI result must auto-award quiz_completed stamp');
+assert(active.stampCounts.at(-1) === 1, 'Stamp count must refresh immediately after auto-awarding quiz_completed');
 assert(active.writes.some(row => row[0] === 'cloud-footprint' && row[1] === 'account-a' && row[2] === 'moon_map'));
 assert(active.writes.some(row => row[0] === 'local-sync-key' && row[1] === 'account-a'));
 assert(active.writes.some(row => row[0] === 'state-footprints'));
 active.cleanup();
+
+// 確認店員核銷密碼修復 migration 已存在且先鎖定再比對密碼
+const staffOracleFix = fs.readFileSync(new URL('../supabase/migrations/20261224203000_fix_staff_auth_oracle.sql', import.meta.url), 'utf8');
+assert(staffOracleFix.indexOf('IF v_fail_count >= 20 THEN') < staffOracleFix.indexOf('pg_catalog.sha256('), 'Lockout check must run before password comparison');
 
 // 「印章收集 N 枚」只算目前印章清單還存在的 id：舊使用者本機留著的 google_review（已移除）不能被算進去，
 // 秘密徽章 egg_master_2026_q1 仍在清單內要照算，未知 id 也不計。

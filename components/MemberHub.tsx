@@ -11,7 +11,7 @@ import {
 import { PUBLIC_MOONMOON_SITES, DESSERTS, STAMPS } from '../constants';
 import { useLiff } from '../src/contexts/LiffContext';
 import { useSupabaseAuth } from '../src/contexts/SupabaseAuthContext';
-import { getVisitedSites, markSiteVisited, getPassportState } from '../passportUtils';
+import { getVisitedSites, markSiteVisited, getPassportState, unlockStamp } from '../passportUtils';
 import { trackEvent, trackOutboundNavigation } from '../analytics';
 import {
     loadCloudFootprints,
@@ -80,6 +80,12 @@ const MemberHub: React.FC<MemberHubProps> = ({ onProfileSnapshotChange }) => {
 
             if (cloudMbti) {
                 saveStoredMbtiResult(cloudMbti);
+                // 讀到雲端測驗結果時自動補發「測驗印章」，修復主站結果頁重構後的斷鏈
+                const stampRes = unlockStamp('quiz_completed');
+                if (stampRes.status === 'added' && isActive) {
+                    const updatedState = getPassportState();
+                    setStampCount(updatedState.unlockedStamps.filter(stampId => knownStampIds.has(stampId)).length);
+                }
             }
 
             if (!merged.has('passport')) {
