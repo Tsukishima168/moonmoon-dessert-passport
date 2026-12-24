@@ -31,7 +31,6 @@ interface NextRewardSummary {
 
 interface PassportHomeDashboardProps {
   displayName: string;
-  passportCoverNumber: string;
   passportMode: string;
   userLevel: number;
   points: number | null;
@@ -63,7 +62,6 @@ function openShopMenu() {
 
 export default function PassportHomeDashboard({
   displayName,
-  passportCoverNumber,
   passportMode,
   userLevel,
   points,
@@ -263,7 +261,7 @@ export default function PassportHomeDashboard({
         <div className="member-passport-card">
           <div className="member-card-top"><span>月島會員護照</span><span className="member-card-mode">{passportMode}</span></div>
           <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="Kiwimu 在綠葉旁等待你的下一次回訪" width="1517" height="1037" fetchPriority="high" />
-          <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}{hasIdentity && <button type="button" className="member-name-edit" onClick={onEditName} disabled={!canEditName} aria-label="編輯護照顯示名"><PencilLine size={13} aria-hidden="true" />編輯</button>}</span><span>No. {passportCoverNumber}</span></div>
+          <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}{hasIdentity && <button type="button" className="member-name-edit" onClick={onEditName} disabled={!canEditName} aria-label="編輯護照顯示名"><PencilLine size={13} aria-hidden="true" />編輯</button>}</span></div>
           <div className="member-card-stats"><div><span>{hasIdentity ? '會員點數' : '此裝置積分'}</span><strong>{points === null ? '—' : <>{points.toLocaleString()}<small>P</small></>}</strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
           <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : redeemOpen ? '會員點數以帳戶餘額為準，可以在「點數兌換」使用。本機遊戲積分另計。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : redeemOpen ? '積分與探索印章保留於此裝置；登入後才有可兌換的會員點數。' : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
         </div>
@@ -303,7 +301,7 @@ export default function PassportHomeDashboard({
         </div>
       </details>
 
-      <div className="member-quiet-links"><a href="/guide/island">逛月島<ArrowRight size={15} aria-hidden="true" /></a><button type="button" onClick={() => trackSectionClick('return_store', 'journey', () => onGoJourney('store'))}><MapPin size={16} aria-hidden="true" />我已到店，查看集章方式<ArrowRight size={15} aria-hidden="true" /></button><button type="button" onClick={() => trackSectionClick('next_unlock', 'rewards', onGoRewards)}>獎勵說明<ArrowRight size={15} aria-hidden="true" /></button><a href="/guide">新手說明<ArrowRight size={15} aria-hidden="true" /></a></div>
+      <div className="member-quiet-links"><a href="/guide/island">月島導覽<ArrowRight size={15} aria-hidden="true" /></a><button type="button" onClick={() => trackSectionClick('return_store', 'journey', () => onGoJourney('store'))}><MapPin size={16} aria-hidden="true" />我已到店，查看集章方式<ArrowRight size={15} aria-hidden="true" /></button><button type="button" onClick={() => trackSectionClick('next_unlock', 'rewards', onGoRewards)}>獎勵說明<ArrowRight size={15} aria-hidden="true" /></button><a href="/guide">新手說明<ArrowRight size={15} aria-hidden="true" /></a></div>
       <p className="member-record-note"><ShieldCheck size={14} aria-hidden="true" />線上探索與到店集章分開；集章獎勵尚未開放。</p>
     </div>
   );

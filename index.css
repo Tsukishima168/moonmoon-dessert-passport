@@ -186,7 +186,6 @@ html {
 .member-card-holder>span:first-child { overflow-wrap:anywhere; }
 .member-name-edit { display:inline-flex; align-items:center; gap:4px; min-height:44px; margin:-14px 0; padding:0 10px; font-size:12px; font-weight:600; color:#304f2f; white-space:nowrap; vertical-align:middle; cursor:pointer; }
 .member-name-edit:disabled { opacity:.5; cursor:default; }
-.member-card-holder>span:last-child { font-family:'JetBrains Mono',-apple-system, BlinkMacSystemFont, 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', 'Microsoft JhengHei',monospace; font-size:12px; white-space:nowrap; color:var(--member-muted); }
 .member-card-stats { display:grid; grid-template-columns:1fr 1fr; gap:18px; border-top:1px solid #d7dbc8; padding-top:16px; margin-top:14px; }
 .member-card-stats div { display:flex; flex-direction:column; gap:2px; }
 .member-card-stats span { font-size:12px; color:var(--member-muted); }

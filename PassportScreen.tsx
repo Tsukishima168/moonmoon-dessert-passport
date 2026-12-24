@@ -55,7 +55,6 @@ import { useRewards } from './src/lib/useRewards';
 
 interface PassportScreenProps {
     onClose: () => void;
-    passportCoverNumber: string;
     initialTab?: PassportTab;
     onTabChange?: (tab: PassportTab) => void;
 }
@@ -117,7 +116,6 @@ const GPS_STATUS_LABEL: Record<GpsDebugStatus, string> = {
 
 const PassportScreen: React.FC<PassportScreenProps> = ({
     onClose,
-    passportCoverNumber,
     initialTab = 'hub',
     onTabChange,
 }) => {
@@ -620,7 +618,6 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
 
                             <PassportHomeDashboard
                                 displayName={passportHolder}
-                                passportCoverNumber={passportCoverNumber}
                                 passportMode={passportMode}
                                 userLevel={userLevel}
                                 points={user?.id ? (wallet?.owner === user.id ? wallet.balance : null) : points}
