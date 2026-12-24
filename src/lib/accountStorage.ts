@@ -14,12 +14,14 @@ import type { PassportState } from '../../types';
 const PASSPORT_KEY = 'moonmoon_passport';
 const VERSION_KEY = 'moonmoon_account_storage_v1';
 const LEGACY_KEY = 'moonmoon_legacy_archive';
+const DEVICE_ID_KEY = 'moonmoon_device_id';
 const FOOTPRINT_SYNC_PREFIX = 'kiwimu_passport_footprints_synced:';
 const AUTH_CONVERSION_KEY = 'kw_auth_conversion_v1';
 const MAX_HISTORY = 200;
 
 type Raw = Partial<PassportState>;
-interface LegacyArchive { owners: string[]; claimed: string[]; data: string }
+/** device：升級當時的裝置編號。舊版登入後它就是 user id，訪客則是隨機碼，兩者外觀相同無法分辨。 */
+interface LegacyArchive { owners: string[]; claimed: string[]; data: string; device: string | null }
 
 let activeAccount: string | null = null;
 let ready = false;
@@ -60,7 +62,9 @@ function migrateLegacy(): boolean {
     if (owners.length > 0 && data !== null) {
       // 已有封存＝上次做到一半，內容以封存為準
       if (localStorage.getItem(LEGACY_KEY) === null) {
-        localStorage.setItem(LEGACY_KEY, JSON.stringify({ owners, claimed: [], data } satisfies LegacyArchive));
+        localStorage.setItem(LEGACY_KEY, JSON.stringify({
+          owners, claimed: [], data, device: localStorage.getItem(DEVICE_ID_KEY),
+        } satisfies LegacyArchive));
       }
       localStorage.removeItem(PASSPORT_KEY);
     }
@@ -81,8 +85,8 @@ const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
 
 export function mergePassportData(accountRaw: string | null, incomingRaw: string): string {
   const incoming = parse<Raw>(incomingRaw);
-  // 帳號資料讀不懂時不覆寫；帶入的資料讀不懂時略過
-  if (!incoming || (accountRaw !== null && !parse(accountRaw))) return accountRaw ?? incomingRaw;
+  // 帶入的資料讀不懂時略過；帳號資料讀不懂時以帶入的為準（原文由 mergeInto 另存）
+  if (!incoming) return accountRaw ?? incomingRaw;
   const account = parse<Raw>(accountRaw) ?? {};
   const mergeId = `${incoming.createdAt ?? 0}:${incoming.lastUpdatedAt ?? 0}:${incoming.points ?? 0}`;
   if (account.mergedFrom?.includes(mergeId)) return accountRaw!;
@@ -106,19 +110,26 @@ export function mergePassportData(accountRaw: string | null, incomingRaw: string
 
 function mergeInto(account: string, raw: string) {
   const key = keyFor(account);
-  localStorage.setItem(key, mergePassportData(localStorage.getItem(key), raw));
+  const current = localStorage.getItem(key);
+  if (current !== null && !parse(current)) localStorage.setItem(`${key}:broken`, current);
+  localStorage.setItem(key, mergePassportData(current, raw));
 }
 
 function claimLegacy(account: string) {
   const archive = parse<LegacyArchive>(localStorage.getItem(LEGACY_KEY));
-  if (!archive?.owners.includes(account) || archive.claimed.includes(account)) return;
+  if (!archive || archive.claimed.includes(account)) return;
+  // 升級當時正登入、但沒留下其他痕跡的人也是擁有者
+  const owners = archive.device === account ? union(archive.owners, [account]) : archive.owners;
+  if (!owners.includes(account)) return;
+  // 裝置編號不屬於已知帳號時，可能是另一位還沒回來領的會員：當成共用，封存也留著
+  const unresolved = Boolean(archive.device) && !owners.includes(archive.device!);
   // 多人共用過的裝置：印章與積分早已混在一起，無法拆開，各自保留一份；
   // 足跡會寫回雲端且雲端已有各人的，所以不分給任何人。
   const legacy = parse<Raw>(archive.data);
-  if (legacy) mergeInto(account, archive.owners.length === 1 ? archive.data : JSON.stringify({ ...legacy, visitedSites: [] }));
+  if (legacy) mergeInto(account, owners.length === 1 && !unresolved ? archive.data : JSON.stringify({ ...legacy, visitedSites: [] }));
   const claimed = [...archive.claimed, account];
-  if (archive.owners.every(owner => claimed.includes(owner))) localStorage.removeItem(LEGACY_KEY);
-  else localStorage.setItem(LEGACY_KEY, JSON.stringify({ ...archive, claimed }));
+  if (!unresolved && owners.every(owner => claimed.includes(owner))) localStorage.removeItem(LEGACY_KEY);
+  else localStorage.setItem(LEGACY_KEY, JSON.stringify({ ...archive, owners, claimed }));
 }
 
 /** 登入狀態確定或改變時呼叫，必須在更新畫面的 user 之前。 */

@@ -144,10 +144,10 @@ export function restoreStamps(stampIds: string[]): boolean {
     try {
         const state = getPassportState(true);
         const missing = stampIds.filter(id => typeof id === 'string' && !state.unlockedStamps.includes(id));
-        if (missing.length === 0) return false;
         state.unlockedStamps.push(...missing);
+        // 訪客與會員的印章合併後章數會變多，沒有新章也要補算徽章
+        if (checkAchievements(state).length === 0 && missing.length === 0) return false;
         state.lastUpdatedAt = Date.now();
-        checkAchievements(state);
         localStorage.setItem(passportKey(), JSON.stringify(state));
         return true;
     } catch {

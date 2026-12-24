@@ -135,11 +135,44 @@ for (const id of [A, B]) {
 }
 assert.ok(!store.has('moonmoon_legacy_archive'), '都領回後清掉封存')
 
+// 裝置有 B 的痕跡，升級當下登入中的是 A（只留下裝置編號）：A 的印章不能只判給 B
+const deviceA = { moonmoon_passport: legacyState(), [synced(B)]: 'x', moonmoon_device_id: A }
+seed(deviceA)
+p = await load()
+login(p, A)
+p.setDeviceId(A)
+assert.deepEqual(view(p), { stamps: ['shop_checkin'], points: 12, sites: [] }, '升級當下登入的人拿得回自己的印章')
+seed(deviceA)
+p = await load()
+login(p, B)
+p.setDeviceId(B)
+p = await load()
+login(p, A)
+assert.equal(view(p).points, 12, '別人先登入，A 之後仍領得回')
+p = await load()
+login(p, A)
+assert.equal(view(p).points, 12, '只領一次')
+
 // 壞掉的訪客資料不能弄壞帳號資料
 seed({ moonmoon_account_storage_v1: '1', moonmoon_passport: '{bad', [`moonmoon_passport:${A}`]: legacyState() })
 p = await load()
 login(p, A)
 assert.deepEqual(view(p), FULL)
+
+// 帳號資料壞掉時，訪客資料不能跟著消失
+seed({ moonmoon_account_storage_v1: '1', moonmoon_passport: legacyState(), [`moonmoon_passport:${A}`]: '{bad' })
+p = await load()
+login(p, A)
+assert.deepEqual(view(p), FULL)
+assert.equal(store.get(`moonmoon_passport:${A}:broken`), '{bad', '壞掉的原文另存')
+
+// 會員 3 章加訪客 2 章，合併後要補「熟練旅人」
+seed({ moonmoon_account_storage_v1: '1', moonmoon_passport: legacyState({ unlockedStamps: ['line_joined', 'ig_followed'] }),
+  [`moonmoon_passport:${A}`]: legacyState({ unlockedStamps: ['shop_checkin', 'secret_qr_1', 'secret_qr_2'], unlockedAchievements: ['novice_explorer'], createdAt: 5 }) })
+p = await load()
+login(p, A)
+await p.syncStamps()
+assert.deepEqual(p.getUnlockedAchievements(), ['novice_explorer', 'seasoned_traveler'])
 
 // ── 雲端同步 ──
 seed({ [`moonmoon_passport:${A}`]: legacyState(), moonmoon_account_storage_v1: '1' })
