@@ -244,8 +244,9 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
           'user_mbti_variant',
         ];
         try {
-          for (const key of keysToClear) localStorage.removeItem(key);
+          // 先整理護照再刪裝置編號：舊資料要靠它認出是誰的
           forgetVisitedSites();
+          for (const key of keysToClear) localStorage.removeItem(key);
         } catch { /* Storage disabled */ }
         // 順手清掉歷史主站曾寫入的明文 Email Cookie
         try {

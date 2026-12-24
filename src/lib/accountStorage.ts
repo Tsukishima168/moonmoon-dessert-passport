@@ -85,8 +85,8 @@ const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
 
 export function mergePassportData(accountRaw: string | null, incomingRaw: string): string {
   const incoming = parse<Raw>(incomingRaw);
-  // 帶入的資料讀不懂時略過；帳號資料讀不懂時以帶入的為準（原文由 mergeInto 另存）
-  if (!incoming) return accountRaw ?? incomingRaw;
+  if (!incoming) return accountRaw ?? '{}';
+  // 帳號資料讀不懂時以帶入的為準（原文由 mergeInto 另存）
   const account = parse<Raw>(accountRaw) ?? {};
   const mergeId = `${incoming.createdAt ?? 0}:${incoming.lastUpdatedAt ?? 0}:${incoming.points ?? 0}`;
   if (account.mergedFrom?.includes(mergeId)) return accountRaw!;
@@ -111,6 +111,11 @@ export function mergePassportData(accountRaw: string | null, incomingRaw: string
 function mergeInto(account: string, raw: string) {
   const key = keyFor(account);
   const current = localStorage.getItem(key);
+  // 讀不懂的原文另存，不寫進會員的 key，否則之後都存不了新印章
+  if (!parse(raw)) {
+    localStorage.setItem(`${key}:broken`, raw);
+    return;
+  }
   if (current !== null && !parse(current)) localStorage.setItem(`${key}:broken`, current);
   localStorage.setItem(key, mergePassportData(current, raw));
 }

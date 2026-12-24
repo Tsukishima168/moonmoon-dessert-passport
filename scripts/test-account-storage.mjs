@@ -159,6 +159,12 @@ p = await load()
 login(p, A)
 assert.deepEqual(view(p), FULL)
 
+// 訪客資料壞掉、會員在本機還沒有資料：登入後仍要能蓋章
+seed({ moonmoon_account_storage_v1: '1', moonmoon_passport: '{bad' })
+p = await load()
+login(p, A)
+assert.equal(p.unlockStamp('ig_followed').status, 'added')
+
 // 帳號資料壞掉時，訪客資料不能跟著消失
 seed({ moonmoon_account_storage_v1: '1', moonmoon_passport: legacyState(), [`moonmoon_passport:${A}`]: '{bad' })
 p = await load()

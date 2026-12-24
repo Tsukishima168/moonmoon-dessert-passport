@@ -107,6 +107,7 @@ for (const key of ['moonmoon_passport', 'moonmoon_points_last_sync_ts', 'moonmoo
   assert(!keysToClear.includes(`'${key}'`), `Sign-out must keep device-only record ${key}`);
 }
 assert(authContextSource.includes('forgetVisitedSites();'), 'Sign-out must forget visited sites');
+assert(authContextSource.indexOf('forgetVisitedSites();') < authContextSource.indexOf('for (const key of keysToClear)'), 'Legacy passport must be archived before the device id is removed');
 
 // 核銷 RPC 回傳的每個錯誤代碼，核銷頁都要有對應說明
 const redeemPageSource = fs.readFileSync(new URL('../src/pages/RedeemPage.tsx', import.meta.url), 'utf8');
