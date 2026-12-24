@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { LinkArrow } from './LinkArrow'
 import { trackEventWhenReady } from '../../analytics'
 import { GUIDES, type Guide } from './content'
 import { markDone, readDone, resolveGuideCompletion } from './progress'
@@ -58,7 +59,7 @@ export default function GuidePlay({ guide, onText }: { guide: Guide; onText: () 
       : done ? current.reply : current.say
   const action = (className: string, label = guide.action.label) => (
     <a className={className} href={guide.action.href} onClick={() => trackEventWhenReady('guide_action_click', { guide: guide.slug, link_name: guide.action.label, step })}>
-      {label}<ArrowRight size={18} aria-hidden="true" />
+      {label}<LinkArrow href={guide.action.href} />
     </a>
   )
 

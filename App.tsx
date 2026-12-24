@@ -2,7 +2,7 @@ import StampMoment from './components/StampMoment';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSupabaseAuth } from './src/contexts/SupabaseAuthContext';
 
-import { Sparkles, BookOpen, ArrowUpRight, LogIn, LogOut, CircleAlert, X } from 'lucide-react';
+import { Sparkles, BookOpen, ArrowRight, LogIn, LogOut, CircleAlert, X } from 'lucide-react';
 import { PassportTab, Screen } from './types';
 import { BRANDING } from './constants';
 import PassportScreen from './PassportScreen';
@@ -246,7 +246,7 @@ const LandingScreen: React.FC<{ onOpenPassport: () => void }> = ({ onOpenPasspor
   return (
     <div className="member-landing member-shell">
       <section className="member-landing-stage">
-        <div><p className="member-eyebrow">KIWIMU PASSPORT</p><h1>每次回來，<br />都從這裡繼續。</h1><p>集章、訂單、已購報告。<br />你的月島日常，放在一個地方。</p><button type="button" className="member-button member-button-gold" aria-label="開啟會員中心" onClick={() => { trackButtonClick('open_passport', 'landing_cover'); onOpenPassport(); }}><BookOpen size={19} aria-hidden="true" />開啟會員中心<ArrowUpRight size={18} aria-hidden="true" /></button><span className="member-landing-note">第一次來？<a href="/guide/island">看月島導覽</a>，不用登入。</span></div>
+        <div><p className="member-eyebrow">KIWIMU PASSPORT</p><h1>每次回來，<br />都從這裡繼續。</h1><p>集章、訂單、已購報告。<br />你的月島日常，放在一個地方。</p><button type="button" className="member-button member-button-gold" aria-label="開啟會員中心" onClick={() => { trackButtonClick('open_passport', 'landing_cover'); onOpenPassport(); }}><BookOpen size={19} aria-hidden="true" />開啟會員中心<ArrowRight size={18} aria-hidden="true" /></button><span className="member-landing-note">第一次來？<a href="/guide/island">看月島導覽</a>，不用登入。</span></div>
         <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="在綠葉與柔和月光旁等待你的 Kiwimu" width="1517" height="1037" fetchPriority="high" />
       </section>
       <p className="member-landing-footer">MOON ISLAND · 一份屬於你的日常紀錄</p>
@@ -727,7 +727,7 @@ function App() {
       </main>
 
       <StampMoment />
-      <PwaInstallPrompt />
+      <PwaInstallPrompt isLoggedIn={Boolean(supabaseUser)} />
       {inAppBrowser && inAppLoginUrl && (
         <InAppBrowserLoginGuide
           browser={inAppBrowser}

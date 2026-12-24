@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Play } from 'lucide-react'
 import { trackEventWhenReady } from '../../analytics'
 import { FAQS, GUIDES, GUIDE_INDEX, LINE_URL, STORE_GACHA_URL, findGuide, type Guide, type GuideLink } from '../guide/content'
+import { LinkArrow } from '../guide/LinkArrow'
 import GuidePlay from '../guide/GuidePlay'
 import Journey, { Wishes } from '../guide/Journey'
 import { findMood, readPass } from '../guide/journeyContent'
@@ -21,7 +22,7 @@ function Action({ link, guide, className }: { link: GuideLink; guide: string; cl
   return (
     <a className={className} href={link.href} onClick={() => trackEventWhenReady('guide_action_click', { guide, link_name: link.label })}>
       {link.label}
-      <ArrowRight size={18} aria-hidden="true" />
+      <LinkArrow href={link.href} />
     </a>
   )
 }

@@ -35,6 +35,8 @@ export const POINTS_SYNC_ALLOWED_REFERRER_ORIGINS: readonly string[] = ['https:/
  * gacha_earn 的總和」，所以偶爾跳過同步的人會一次補送多天。400 = 單抽最高值的 2 倍，
  * 也約等於 21 天平均手氣（平均每抽 18.5）的補送量。超過 400 的部分不會被拒絕，而是入帳 400、
  * 視為同步完成、多的作廢（Penso 2026-10-04 決定：長期沒同步的人損失小，換來游標一定前進）。
+ *
+ * 這個數字和下面的 MAX_PER_DAY 也寫在扭蛋站的「遊戲說明」（gacha App.tsx），調整時要一起改。
  */
 export const MAX_PER_SYNC = 400;
 
