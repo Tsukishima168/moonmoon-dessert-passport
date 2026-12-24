@@ -20,6 +20,7 @@ import { formatPickupTime, ORDER_STATUS_NOTE, getOrderSourceLabel, getOrderStatu
 import { trackEvent } from '../analytics';
 import { trackOutboundNavigation } from '../analytics';
 import type { JourneyMode } from '../src/lib/memberJourney';
+import { CHECKIN_RULE_TEXT, nextCheckinReward } from '../src/lib/checkinService';
 
 interface NextRewardSummary {
   title: string;
@@ -40,8 +41,10 @@ interface PassportHomeDashboardProps {
   mbtiType: string | null;
   hasIdentity: boolean;
   userId: string | null;
-  canCheckin: boolean;
+  /** null = 簽到狀態讀取中或讀不到 */
+  canCheckin: boolean | null;
   checkinStreak: number;
+  redeemOpen: boolean;
   nextReward: NextRewardSummary | null;
   onOpenCheckin: () => void;
   onGoJourney: (mode?: JourneyMode) => void;
@@ -72,6 +75,7 @@ export default function PassportHomeDashboard({
   userId,
   canCheckin,
   checkinStreak,
+  redeemOpen,
   nextReward,
   onOpenCheckin,
   onGoJourney,
@@ -167,11 +171,12 @@ export default function PassportHomeDashboard({
     }
 
     if (canCheckin) {
+      const reward = nextCheckinReward(checkinStreak);
       return {
         id: 'checkin',
         eyebrow: 'Today',
         title: checkinStreak > 0 ? `已連續簽到 ${checkinStreak} 天，今天也來坐坐` : '今天來簽到，留下一次回訪',
-        description: '完成每日簽到後，此裝置的回訪紀錄與積分會更新。',
+        description: `再簽 ${reward.days} 天可得 ${reward.points} 點。`,
         label: '今日簽到',
         icon: <Calendar size={15} />,
         run: onOpenCheckin,
@@ -183,7 +188,7 @@ export default function PassportHomeDashboard({
         id: 'reward',
         eyebrow: 'Ready',
         title: `${nextReward.title}：已達探索里程碑`,
-        description: '可查看獎勵說明；實體獎勵兌換尚未開放。',
+        description: '可查看獎勵說明；集章獎勵尚未開放。',
         label: '前往集章獎勵',
         icon: <Star size={15} />,
         run: onGoRewards,
@@ -211,8 +216,8 @@ export default function PassportHomeDashboard({
     return {
       id: 'journey',
       eyebrow: 'Continue',
-      title: '今天已簽到，慢慢繼續探索吧',
-      description: '今天已完成簽到，下一步可以累積印章或探索其他入口。',
+      title: canCheckin === false ? '今天已簽到，慢慢繼續探索吧' : '慢慢繼續探索吧',
+      description: '下一步可以累積印章或探索其他入口。',
       label: '繼續任務',
       icon: <ArrowRight size={15} />,
       run: onGoJourney,
@@ -260,7 +265,7 @@ export default function PassportHomeDashboard({
           <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="Kiwimu 在綠葉旁等待你的下一次回訪" width="1517" height="1037" fetchPriority="high" />
           <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}{hasIdentity && <button type="button" className="member-name-edit" onClick={onEditName} disabled={!canEditName} aria-label="編輯護照顯示名"><PencilLine size={13} aria-hidden="true" />編輯</button>}</span><span>No. {passportCoverNumber}</span></div>
           <div className="member-card-stats"><div><span>{hasIdentity ? '會員點數' : '此裝置積分'}</span><strong>{points === null ? '—' : <>{points.toLocaleString()}<small>P</small></>}</strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
-          <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
+          <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : redeemOpen ? '會員點數以帳戶餘額為準，可以在「點數兌換」使用。本機遊戲積分另計。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : redeemOpen ? '積分與探索印章保留於此裝置；登入後才有可兌換的會員點數。' : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
         </div>
       </section>
 
@@ -279,7 +284,7 @@ export default function PassportHomeDashboard({
         <summary><span className="member-summary-title"><Coins size={20} aria-hidden="true" />點數怎麼累積</span><span className="member-summary-meta">三種方式</span><ChevronDown size={18} aria-hidden="true" /></summary>
         <div className="member-order-content">
           <dl className="member-order-facts">
-            <div><dt>每日簽到</dt><dd>登入後每天簽到一次</dd></div>
+            <div><dt>每日簽到</dt><dd>{CHECKIN_RULE_TEXT}</dd></div>
             <div><dt>自取訂單</dt><dd>取貨完成後，實付每滿 NT$100 累積 1 點</dd></div>
             <div><dt>第一次保存測驗</dt><dd>完成主站 V1 經典人格測驗並存進帳號，送 5 點</dd></div>
           </dl>
@@ -299,7 +304,7 @@ export default function PassportHomeDashboard({
       </details>
 
       <div className="member-quiet-links"><a href="/guide/island">逛月島<ArrowRight size={15} aria-hidden="true" /></a><button type="button" onClick={() => trackSectionClick('return_store', 'journey', () => onGoJourney('store'))}><MapPin size={16} aria-hidden="true" />我已到店，查看集章方式<ArrowRight size={15} aria-hidden="true" /></button><button type="button" onClick={() => trackSectionClick('next_unlock', 'rewards', onGoRewards)}>獎勵說明<ArrowRight size={15} aria-hidden="true" /></button><a href="/guide">新手說明<ArrowRight size={15} aria-hidden="true" /></a></div>
-      <p className="member-record-note"><ShieldCheck size={14} aria-hidden="true" />線上探索與到店集章分開；實體獎勵兌換尚未開放。</p>
+      <p className="member-record-note"><ShieldCheck size={14} aria-hidden="true" />線上探索與到店集章分開；集章獎勵尚未開放。</p>
     </div>
   );
 }

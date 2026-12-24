@@ -105,6 +105,8 @@ export default defineConfig(({ mode }) => {
           ],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\?/],
+          // 只有真的有頁面的網址才用預存首頁；打錯的網址要到伺服器拿 404（和 vercel.json 的 rewrites 一致）。
+          navigateFallbackAllowlist: [/^\/$/, /^\/(?:redeem|guide\/island)\/?$/, /^\/(?:passport|join)\/[^/]+\/?$/],
           globPatterns: ['**/*.{css,js,html,svg,png,jpg,jpeg,webp,ico,txt,woff,woff2}'],
           runtimeCaching: [
             // 帶 query string 的 navigation（OAuth callback、reward link、tracking param 等）
@@ -137,8 +139,13 @@ export default defineConfig(({ mode }) => {
                 cacheName: 'supabase-auth',
               },
             },
+            // 會員資料（點數、訂單、兌換券）不快取：網址不含帳號，換人登入會讀到前一人的。
             {
-              urlPattern: /^https:\/\/.*\.supabase\.co\/(?:rest|storage)\/v1\/.*/i,
+              urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/.*/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'supabase-runtime',

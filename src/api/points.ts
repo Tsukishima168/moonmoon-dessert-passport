@@ -150,58 +150,6 @@ export async function getUserPointLogs(userId: string, isLineId: boolean = false
     }
 }
 
-export async function addPoints(
-    userId: string,
-    amount: number,
-    reason: string,
-    isLineId: boolean = true
-): Promise<{ ok: boolean; error?: string }> {
-    return adjustPointsByIdentity(
-        isLineId ? { lineUserId: userId } : { authUserId: userId },
-        amount,
-        reason
-    );
-}
-
-export async function adjustPointsByIdentity(
-    identity: PointIdentity,
-    amount: number,
-    reason: string
-): Promise<{ ok: boolean; balance?: number; error?: string }> {
-    if (!supabase) return { ok: false, error: 'Supabase not configured' };
-
-    try {
-        // RPC adjust_points 依賴 auth.uid()，需要 Supabase session
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (!sessionData?.session) {
-            // LIFF-only 使用者沒有 Supabase session，無法走 RPC
-            // 安全設計：不再允許無 auth session 的點數操作
-            console.warn(
-                '[points] No Supabase session — skipping adjust_points.',
-                'LIFF-only users must link Supabase auth to sync points.'
-            );
-            return { ok: false, error: 'Supabase auth session required' };
-        }
-
-        // 透過 RPC 原子操作加減點數（解決 race condition）
-        const { data, error } = await supabase.rpc('adjust_points', {
-            p_amount: amount,
-            p_reason: reason,
-        });
-
-        if (error) {
-            console.error('[points] RPC adjust_points failed:', error);
-            return { ok: false, error: error.message };
-        }
-
-        const result = data as { ok: boolean; balance?: number; error?: string };
-        return result;
-    } catch (error) {
-        console.error('Error adjusting points by identity:', error);
-        return { ok: false, error: String(error) };
-    }
-}
-
 export async function getLegacyWalletByIdentity(identity: PointIdentity) {
     const profile = await resolveProfile(identity);
     // The former activity log contains unverified device events, not ledger entries.

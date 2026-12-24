@@ -61,7 +61,7 @@
 
 - [ ] `supabase/migrations/002_rls_security_fix.sql` 已部署到正式環境
 - [ ] `point_transactions` 已開啟 RLS
-- [ ] `adjust_points` RPC 存在且可呼叫
+- [ ] `member_daily_checkin` RPC 存在且可呼叫
 
 ---
 

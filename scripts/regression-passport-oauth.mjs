@@ -730,35 +730,22 @@ assert(indexHtml.includes("'source',"), 'index.html trackingParams must keep scr
   }
 }
 
-// adjust_points 鎖定 migration（草稿，尚未套用；套用由 coordinator 決定）：關鍵條款不得被改掉
-const adjustPointsMigration = read('supabase/migrations/20261004150000_adjust_points_lockdown.sql');
+// 每日簽到由伺服器計點（2026-12-24）：客戶端不能寫簽到表、不能指定點數；舊版 adjust_points 只是轉呼叫新規則
+const checkinMigrationName = require('node:fs').readdirSync(new URL('../supabase/migrations/', import.meta.url)).find((name) => name.endsWith('_member_checkin_and_redeem_limit.sql'));
+const checkinMigration = read(`supabase/migrations/${checkinMigrationName}`).replace(/--.*$/gm, '');
 for (const [needle, label] of [
-  ['create or replace function public.adjust_points(p_amount integer, p_reason text)', 'same signature'],
-  ['set search_path = public', 'pinned search_path'],
-  ["p_reason !~ '^daily_checkin_day_[0-9]+$'", 'reason allowlist'],
-  ['p_amount < 1 or p_amount > c_max_daily_award', 'amount bounds'],
-  ['c_max_daily_award constant integer := 5;', 'max award matches STREAK_BONUS_TABLE (Day 7 = 5)'],
-  ["'Asia/Taipei'", 'Taipei calendar day'],
-  ['for update', 'per-user serialization'],
-  ['revoke execute on function public.adjust_points(integer, text) from public, anon;', 'revoke public/anon'],
-  ['grant execute on function public.adjust_points(integer, text) to authenticated, service_role;', 'grant authenticated/service_role'],
+  ['alter table public.member_checkins enable row level security;', 'RLS on'],
+  ['revoke all on table public.member_checkins from public, anon, authenticated;', 'no client access'],
+  ["where id = v_user_id for update;", 'per-user serialization'],
+  ["at time zone 'Asia/Taipei'", 'Taipei calendar day'],
+  ['revoke execute on function public.member_daily_checkin() from public, anon;', 'revoke public/anon'],
+  ['v_result := public.member_daily_checkin();', 'legacy adjust_points delegates to the server rule'],
 ]) {
-  assert(adjustPointsMigration.includes(needle), `adjust_points migration lost clause: ${label}`);
+  assert(checkinMigration.includes(needle), `check-in migration lost clause: ${label}`);
 }
-assert(read('types/gamification-types.ts').includes('7: 5, // Day 7 大獎'), 'STREAK_BONUS_TABLE max changed: update c_max_daily_award in the adjust_points migration');
-
-// 每日簽到點數：前端顯示（getCheckinPoints）必須和伺服端 calcStreakPoints 完全一致（伺服端是真相）。
-// 連簽超過 7 天不得循環回 1，否則簽到後會多出一筆「補正」流水。
-{
-  const { getCheckinPoints } = await loadTsModule('types/gamification-types.ts');
-  const checkinServiceSource = read('src/lib/checkinService.ts');
-  const serverFn = /export function calcStreakPoints\(streakCount: number\): number \{([\s\S]*?)\n\}/.exec(checkinServiceSource);
-  assert(serverFn, 'calcStreakPoints must exist in checkinService.ts');
-  const calcStreakPoints = new Function('streakCount', serverFn[1].replace(/: number/g, ''));
-  for (let streak = 1; streak <= 40; streak++) {
-    assertEqual(String(getCheckinPoints(streak)), String(calcStreakPoints(streak)), `client getCheckinPoints(${streak}) must match server calcStreakPoints`);
-  }
-  assertEqual([1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 30].map(getCheckinPoints).join(','), '1,1,2,2,3,3,5,5,5,5,5', 'streak points: 1,1,2,2,3,3,5 then stay at 5');
+assert(!/points\s*\+\s*p_amount/.test(checkinMigration), 'check-in must never add a client-supplied amount');
+for (const path of ['passportUtils.ts', 'components/CheckinModal.tsx', 'src/lib/checkinService.ts', 'src/api/points.ts']) {
+  assert(!/adjust_points|from\('daily_checkins'\)/.test(read(path)), `${path} must not use the client-trusted check-in path`);
 }
 
 // profiles 受保護欄位 trigger migration（草稿，尚未套用）：關鍵條款不得被改掉
@@ -981,15 +968,16 @@ assert(!lineBindWrapper.includes('Access-Control-Allow-Origin'), 'line-bind must
   assert(!read('src/api/lineBind.ts').includes('profile.userId') && !read('src/api/lineBind.ts').includes("from('profiles')"), 'client bind helper must only forward the LIFF ID token to the server');
 }
 
-// redeem_reward_item device_id 修正 migration（草稿，尚未套用）：只多一欄，其餘行為不得被改掉
-const redeemFixMigration = read('supabase/migrations/20261004200000_redeem_reward_item_device_id.sql');
-const redeemFixSql = redeemFixMigration.replace(/--.*$/gm, '');
+// redeem_reward_item 最新版（加每月上限）：其餘行為不得被改掉
+const redeemFixSql = checkinMigration.slice(checkinMigration.indexOf('CREATE OR REPLACE FUNCTION public.redeem_reward_item'));
 for (const [needle, label] of [
   ['CREATE OR REPLACE FUNCTION public.redeem_reward_item(p_reward_id text, p_expected_points_cost integer DEFAULT NULL::integer)', 'same signature'],
   ['SECURITY DEFINER', 'definer'],
   ["SET search_path TO 'pg_catalog', 'public'", 'pinned search_path'],
   ['INSERT INTO public.point_transactions (user_id, device_id, points, action, description, source)', 'ledger insert names device_id (NOT NULL, no default)'],
-  ["'server:redeem_reward_item',", 'device_id marker for RPC-generated ledger rows'],
+  ["'server:reward_redeem:' || v_redemption_id::text", 'device_id marker for RPC-generated ledger rows'],
+  ["'monthly_limit_reached'", 'monthly limit error'],
+  ['PERFORM 1 FROM public.profiles WHERE id = v_user_id FOR UPDATE;', 'lock before counting this month'],
   ['AND COALESCE(points, 0) >= v_item.points_cost', 'atomic balance check + row lock in one UPDATE'],
   ["'insufficient_points'", 'insufficient points error'],
   ["'reward_price_changed'", 'expected-cost mismatch error'],
@@ -999,7 +987,7 @@ for (const [needle, label] of [
   ['FOR v_attempt IN 1..5 LOOP', 'redemption code retry loop'],
   ['WHEN unique_violation THEN', 'redemption code collision retry'],
   ['INSERT INTO public.reward_redemptions', 'redemption row'],
-  ['revoke execute on function public.redeem_reward_item(text, integer) from public, anon;', 'revoke public/anon'],
+  ['revoke all on function public.redeem_reward_item(text, integer) from public, anon;', 'revoke public/anon'],
   ['grant execute on function public.redeem_reward_item(text, integer) to authenticated, service_role;', 'grant authenticated/service_role'],
 ]) {
   assert(redeemFixSql.includes(needle), `redeem_reward_item migration lost clause: ${label}`);
@@ -1273,6 +1261,11 @@ const htmlNetworkFirstIndex = sw.indexOf('cacheName:"passport-html"');
 assert(sw.includes('self.skipWaiting()'), 'sw.js must call skipWaiting');
 assert(sw.includes('clientsClaim()'), 'sw.js must call clientsClaim');
 assert(sw.includes('denylist:[/\\?/]'), 'sw.js NavigationRoute must denylist any query string');
+assert(sw.includes('allowlist:[') && !/allowlist:\[[^\]]*\.\*/.test(sw), 'sw.js must not answer unknown paths with the cached app');
+assert(/rest\\\/v1\\\/\.\*\/i,new [\w$.]*NetworkOnly/.test(sw), 'sw.js must not cache member data');
+const spaRewrites = JSON.parse(read('vercel.json')).rewrites.map((rule) => rule.source);
+assert(JSON.stringify(spaRewrites) === JSON.stringify(['/(redeem|guide/island|auth/callback)', '/(passport|join)/:id']), 'unknown paths must reach 404.html');
+assert(fs.existsSync(path.join(repoRoot, 'dist', '404.html')), 'dist/404.html is missing');
 assert(queryNetworkOnlyIndex >= 0, 'sw.js must route query navigations to NetworkOnly');
 assert(htmlNetworkFirstIndex >= 0, 'sw.js must keep passport-html NetworkFirst cache for non-query navigations');
 assert(queryNetworkOnlyIndex < htmlNetworkFirstIndex, 'query NetworkOnly route must be registered before passport-html cache marker');

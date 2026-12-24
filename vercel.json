@@ -126,7 +126,11 @@
     ],
     "rewrites": [
         {
-            "source": "/((?!assets/).*)",
+            "source": "/(redeem|guide/island|auth/callback)",
+            "destination": "/index.html"
+        },
+        {
+            "source": "/(passport|join)/:id",
             "destination": "/index.html"
         }
     ]

@@ -6,7 +6,7 @@ export function taipeiDateKey(timestamp: number = Date.now()): string {
     return new Date(timestamp + TAIPEI_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** 日期字串往前／往後推幾天（跨月、跨年都可以） */
-export function shiftDateKey(dateKey: string, days: number): string {
-    return new Date(Date.parse(`${dateKey}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** 距離下一個台灣午夜還有幾毫秒 */
+export function msUntilTaipeiMidnight(timestamp: number = Date.now()): number {
+    return 86_400_000 - ((timestamp + TAIPEI_OFFSET_MS) % 86_400_000);
 }

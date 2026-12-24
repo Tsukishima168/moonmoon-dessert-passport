@@ -1,8 +1,6 @@
 import { PassportState, Achievement, PointTransaction, RedeemableItem } from './types';
 import { ACHIEVEMENTS, STAMPS, REDEEMABLE_ITEMS } from './constants';
-import { performCheckin, recordPointTransaction } from './src/lib/checkinService';
-import { shiftDateKey, taipeiDateKey } from './src/lib/taipeiDate';
-import { getCheckinPoints } from './types/gamification-types';
+import { supabase } from './src/lib/supabase';
 import { processIncomingPointsSync, stripPointsSyncParams, type IncomingPointsSyncResult } from './src/lib/pointsSyncGuard';
 
 const STORAGE_KEY = 'moonmoon_passport';
@@ -58,49 +56,10 @@ function safeSetItem(key: string, value: string) {
     }
 }
 
-/** 這台裝置簽到過的台灣日期（YYYY-MM-DD） */
-export function buildCheckinDayStrings(state: PassportState): Set<string> {
-    const checkedDayStrings = new Set(
-        (state.pointsHistory || [])
-            .filter(tx => tx.type === 'daily_checkin')
-            .map(tx => taipeiDateKey(tx.timestamp))
-    );
-
-    if (state.lastCheckinAt) {
-        checkedDayStrings.add(taipeiDateKey(state.lastCheckinAt));
-    }
-
-    return checkedDayStrings;
-}
-
-function getLocalCheckinStreakFromState(state: PassportState): number {
-    let checkDate = taipeiDateKey();
-    const checkedDayStrings = buildCheckinDayStrings(state);
-    let streak = 0;
-
-    for (let i = 0; i < 365; i++) {
-        if (checkedDayStrings.has(checkDate)) {
-            streak++;
-            checkDate = shiftDateKey(checkDate, -1);
-        } else {
-            break;
-        }
-    }
-
-    return streak;
-}
-
 function dispatchPointsUpdated(balance: number, delta: number, reason: string) {
     document.dispatchEvent(new CustomEvent('passport-points-updated', {
         detail: { balance, delta, reason, timestamp: Date.now() }
     }));
-}
-
-export interface DailyCheckinResult {
-    pointsAwarded: number;
-    streakCount: number;
-    newBalance: number;
-    isBonusDay: boolean;
 }
 
 export function getPassportState(requireReadable = false): PassportState {
@@ -188,123 +147,6 @@ export function markRewardRedeemed(tierId: string): void {
     }
 }
 
-// ─── Gamification: Daily Check-in ───
-
-/**
- * Checks if the user can check in today
- */
-export function canCheckinToday(): boolean {
-    const state = getPassportState();
-    if (!state.lastCheckinAt) return true;
-
-    // Check if it's a different day（台灣日期）
-    return taipeiDateKey(state.lastCheckinAt) !== taipeiDateKey();
-}
-
-export function getLocalCheckinStreak(): number {
-    return getLocalCheckinStreakFromState(getPassportState());
-}
-
-/**
- * Performs daily check-in — localStorage 即時 + Supabase 持久化雙寫
- * 
- * @returns check-in result
- */
-export function performDailyCheckin(): DailyCheckinResult {
-    if (!canCheckinToday()) {
-        return {
-            pointsAwarded: 0,
-            streakCount: getLocalCheckinStreak(),
-            newBalance: getPassportPointsBalance(),
-            isBonusDay: false,
-        };
-    }
-
-    const state = getPassportState();
-
-    // 1. 即時更新時間戳 + 直接按本地 streak 給點（保證 UI 同步更新，不等 Supabase）
-    state.lastCheckinAt = Date.now();
-    state.lastUpdatedAt = Date.now();
-    const streakCount = getLocalCheckinStreakFromState(state);
-    const pointsAwarded = getCheckinPoints(streakCount);
-    const isBonusDay = streakCount % 7 === 0;
-    state.points = (state.points || 0) + pointsAwarded;
-    if (!state.pointsHistory) state.pointsHistory = [];
-    state.pointsHistory.push({
-        id: crypto.randomUUID(),
-        type: 'daily_checkin',
-        amount: pointsAwarded,
-        description: `第 ${streakCount} 天簽到 +${pointsAwarded} 積分`,
-        timestamp: Date.now(),
-    });
-    safeSetItem(STORAGE_KEY, JSON.stringify(state));
-
-    // GA4 passport_checkin：每日簽到只在這裡送一次（即時，不依賴 Supabase）。
-    // 以前 CheckinModal 與 checkinService 也各送一次，同一次簽到被記成 3 次（2026-12-17 追蹤報告）。
-    if (typeof window !== 'undefined' && window.gtag) {
-        window.gtag('event', 'passport_checkin', {
-            site_id: 'passport',
-            checkin_type: 'daily',
-            location: 'daily_online',
-            streak_count: streakCount,
-            points_awarded: pointsAwarded,
-            is_bonus_day: isBonusDay,
-        });
-    }
-
-    // 派送即時 UI 事件（讓 React 元件立刻更新顯示）
-    document.dispatchEvent(new CustomEvent('daily-checkin', {
-        detail: {
-            timestamp: state.lastCheckinAt,
-            points: pointsAwarded,
-            streakCount,
-            isBonusDay,
-            balance: state.points,
-            source: 'local',
-        }
-    }));
-    dispatchPointsUpdated(state.points, pointsAwarded, 'daily_checkin');
-
-    // 2. async 呼叫 Supabase — 取得真實 streak，並做差值補正
-    const deviceId = getDeviceId();
-    const expectedPoints = pointsAwarded;
-    performCheckin(deviceId, streakCount).then((result) => {
-        let balance = getPassportPointsBalance();
-        if (result.success && result.pointsAwarded !== expectedPoints) {
-            const diff = result.pointsAwarded - expectedPoints;
-            if (diff !== 0) {
-                balance = addPassportPoints(
-                    diff,
-                    'daily_checkin',
-                    result.alreadyCheckedIn
-                        ? '今日已於其他裝置簽到（取消重複加點）'
-                        : `第 ${result.streakCount} 天簽到（補正 ${diff > 0 ? '+' : ''}${diff}）`,
-                );
-            }
-        }
-        // 派送 Supabase 確認後的完整事件（讓 UI 更新 streak 顯示）
-        document.dispatchEvent(new CustomEvent('daily-checkin', {
-            detail: {
-                timestamp: state.lastCheckinAt,
-                points: result.pointsAwarded,
-                streakCount: result.streakCount,
-                isBonusDay: result.isBonusDay,
-                balance,
-                source: 'server',
-            }
-        }));
-    }).catch((e) => {
-        console.warn('[performDailyCheckin] Supabase failed, local points already applied:', e);
-    });
-
-    return {
-        pointsAwarded,
-        streakCount,
-        newBalance: state.points,
-        isBonusDay,
-    };
-}
-
 // ─── Gamification: Level & Points ───
 
 /**
@@ -374,12 +216,29 @@ export function getNextStampInJourney(): typeof STAMPS[number] | null {
 
 // ─── Points System ───
 
+/** upsert_point_transaction 自動帶入 auth.uid()，只留行為紀錄，不影響可兌換點數 */
+async function recordPointTransaction(deviceId: string, points: number, action: string, description: string): Promise<void> {
+    if (!supabase) return;
+    try {
+        const { error } = await supabase.rpc('upsert_point_transaction', {
+            p_device_id: deviceId,
+            p_points: points,
+            p_action: action,
+            p_description: description,
+            p_source: 'passport',
+        });
+        if (error) console.warn('[passport] point_tx failed:', error.message);
+    } catch (e) {
+        console.warn('[passport] point_tx exception:', e);
+    }
+}
+
 /**
  * Add points to the passport balance（localStorage + Supabase 雙寫）
  * 
  * - localStorage 即時更新（主要 UI 來源）
  * - Supabase point_transactions async 寫入（持久化備份）
- * - 注意：daily_checkin 的 Supabase 寫入由 checkinService 負責，此處不重複
+ * - 每日簽到不走這裡：由伺服器計點（src/lib/checkinService.ts）
  */
 export function addPassportPoints(
     amount: number,
@@ -407,11 +266,8 @@ export function addPassportPoints(
     safeSetItem(STORAGE_KEY, JSON.stringify(state));
     dispatchPointsUpdated(state.points, amount, type);
 
-    // Async 寫入 Supabase（非 daily_checkin，那個由 checkinService 直接處理）
-    if (type !== 'daily_checkin') {
-        const deviceId = getDeviceId();
-        void recordPointTransaction(deviceId, amount, type, description);
-    }
+    // Async 寫入 Supabase（失敗不影響本機）
+    void recordPointTransaction(getDeviceId(), amount, type, description);
 
     return state.points;
 }

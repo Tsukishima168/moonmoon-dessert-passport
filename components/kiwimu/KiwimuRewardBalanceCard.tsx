@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, ShoppingBag } from 'lucide-react';
+import { Coins } from 'lucide-react';
 
 /**
  * 兌換畫面的餘額狀態。
@@ -30,57 +30,27 @@ export const KiwimuRewardBalanceCard: React.FC<KiwimuRewardBalanceCardProps> = (
   const display = status === 'ready' && points !== null ? String(points) : status === 'loading' ? '…' : '—';
 
   return (
-    <div className="mb-5 rounded-2xl bg-linear-to-br from-[#ff8f00] to-[#ffa000] px-5 py-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="m-0 text-xs text-white/80">可兌換點數</p>
-          <div className="mt-1 flex items-center gap-2 text-white">
-            <Coins size={24} />
-            <p className="m-0 text-[32px] font-extrabold" data-testid="redeemable-points">{display}</p>
-          </div>
-        </div>
-        <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-white/15 text-white">
-          <ShoppingBag size={28} />
-        </div>
-      </div>
+    <div className="reward-balance">
+      <p className="reward-balance-label"><Coins size={18} aria-hidden="true" />可兌換點數</p>
+      <p className="reward-balance-value" data-testid="redeemable-points">{display}</p>
 
       {status === 'error' ? (
-        <div className="mt-3 flex items-center justify-between gap-3 text-xs font-semibold text-white">
+        <div className="reward-balance-row">
           <span>暫時無法取得可兌換點數，請稍後再試。</span>
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="shrink-0 rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-[#c25e00]"
-            >
-              重試
-            </button>
-          )}
+          {onRetry && <button type="button" className="member-button member-button-gold" onClick={onRetry}>重試</button>}
         </div>
       ) : (
-        <p className="m-0 mt-3 text-xs font-semibold leading-relaxed text-white/90">每日簽到可累積可兌換點數。登入後的自取訂單，取貨完成後實付每滿 NT$100 累積 1 點；第一次把主站 V1 經典人格測驗的結果存進帳號，送 5 點。</p>
+        <p>每日簽到可累積可兌換點數：連續第 3 天 1 點、第 7 天 2 點，每 7 天重新開始。登入後的自取訂單，取貨完成後實付每滿 NT$100 累積 1 點；第一次把主站 V1 經典人格測驗的結果存進帳號，送 5 點。</p>
       )}
 
       {status === 'guest' && (
-        <div className="mt-3 flex items-center justify-between gap-3 text-xs font-semibold text-white">
+        <div className="reward-balance-row">
           <span>請先使用 Google 登入，才能查看並兌換福利。</span>
-          {onLogin && (
-            <button
-              type="button"
-              onClick={onLogin}
-              className="shrink-0 rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-[#c25e00]"
-            >
-              Google 登入
-            </button>
-          )}
+          {onLogin && <button type="button" className="member-button member-button-gold" onClick={onLogin}>Google 登入</button>}
         </div>
       )}
 
-      {gamePoints > 0 && (
-        <p className="m-0 mt-3 border-t border-white/25 pt-2 text-[11px] text-white/70">
-          遊戲積分（不可兌換）：{gamePoints}
-        </p>
-      )}
+      {gamePoints > 0 && <p className="reward-balance-game">遊戲積分（不可兌換）：{gamePoints}</p>}
     </div>
   );
 };
