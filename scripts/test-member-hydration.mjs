@@ -93,9 +93,11 @@ assert(active.writes.some(row => row[0] === 'local-sync-key' && row[1] === 'acco
 assert(active.writes.some(row => row[0] === 'state-footprints'));
 active.cleanup();
 
-// 確認店員核銷密碼修復 migration 已存在且先鎖定再比對密碼
-const staffOracleFix = fs.readFileSync(new URL('../supabase/migrations/20261224134046_fix_staff_auth_oracle.sql', import.meta.url), 'utf8');
-assert(staffOracleFix.indexOf('IF v_fail_count >= 20 THEN') < staffOracleFix.indexOf('pg_catalog.sha256('), 'Lockout check must run before password comparison');
+// 店員核銷密碼：先檢查鎖定再比對密碼，而且每個來源各算各的（完整行為見 scripts/test-staff-auth-db.py）
+const staffLockSql = fs.readFileSync(new URL('../supabase/migrations/20261224140506_staff_auth_per_source_lock.sql', import.meta.url), 'utf8');
+const lockCheck = staffLockSql.indexOf('>= 20 THEN');
+assert(lockCheck > 0 && lockCheck < staffLockSql.indexOf('sha256(convert_to(p_staff_password'), 'Lockout check must run before password comparison');
+assert(!/->> 'x-(forwarded-for|real-ip)'/.test(staffLockSql), 'Staff lock must not trust spoofable headers');
 
 // 登出（含登入過期）不能刪掉只存在本機的印章與積分，只清會回寫雲端的資料
 const authContextSource = fs.readFileSync(new URL('../src/contexts/SupabaseAuthContext.tsx', import.meta.url), 'utf8');
@@ -108,7 +110,7 @@ assert(authContextSource.includes('forgetVisitedSites();'), 'Sign-out must forge
 
 // 核銷 RPC 回傳的每個錯誤代碼，核銷頁都要有對應說明
 const redeemPageSource = fs.readFileSync(new URL('../src/pages/RedeemPage.tsx', import.meta.url), 'utf8');
-const fulfillSql = staffOracleFix.slice(staffOracleFix.indexOf('FUNCTION public.fulfill_reward_redemption_staff'));
+const fulfillSql = staffLockSql.slice(staffLockSql.indexOf('FUNCTION public.fulfill_reward_redemption_staff'));
 const fulfillErrors = [...fulfillSql.matchAll(/'error', '([a-z_]+)'/g)].map(match => match[1]);
 assert(fulfillErrors.length >= 9, 'Fulfilment error codes must be readable from the migration');
 for (const code of fulfillErrors) assert(redeemPageSource.includes(`${code}: '`), `RedeemPage must explain ${code}`);
