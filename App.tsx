@@ -21,6 +21,7 @@ import { consumeMbtiClaim } from './mbtiClaim';
 import { consumeRewardClaim, resolveRewardClaimTarget } from './rewardClaim';
 import { trackUserEvent } from './src/lib/eventTracker';
 import { saveStoredMbtiResult } from './src/lib/mbtiResult';
+import { passportKey, whenAccountReady } from './src/lib/accountStorage';
 import {
   trackEvent,
   trackEventWhenReady,
@@ -444,6 +445,8 @@ function App() {
     if (stampEntryHandled.current) return;
     stampEntryHandled.current = true;
     void (async () => {
+      // 先確定是誰登入，印章才會記到正確的帳號
+      await whenAccountReady();
       let stampUnlocked = false;
       const addStamp = (id: string, claimed = false) => {
         const result = unlockStamp(id);
@@ -464,7 +467,7 @@ function App() {
       // Debug mode: unlock all stamps（僅開發建置；見上方 isDebugAllStamps）
       if (isDebugAllStamps) {
         try {
-          localStorage.setItem('moonmoon_passport', JSON.stringify({
+          localStorage.setItem(passportKey(), JSON.stringify({
             unlockedStamps: [
               'shop_checkin',
               'quiz_completed',

@@ -512,7 +512,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                             <ShieldCheck size={24} className="text-brand-green" />
                             <div>
                                 <h3 className="text-sm font-black text-brand-black uppercase">登入後查看會員紀錄</h3>
-                                <p className="text-[12px] text-gray-500 font-bold mt-1">登入後可查看會員資料與訂單；探索印章先保留在此裝置，集章獎勵尚未開放。</p>
+                                <p className="text-[12px] text-gray-500 font-bold mt-1">登入後可查看會員資料與訂單，印章也會存進會員帳號，換手機也看得到；集章獎勵尚未開放。</p>
                             </div>
                             <button
                                 disabled={authLoading}
