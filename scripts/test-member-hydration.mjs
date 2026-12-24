@@ -31,12 +31,19 @@ function harness(unlockedStamps = []) {
   let resolveFootprints, resolveMbti;
   const writes = [];
   const stampCounts = [];
+  const stampsState = [...unlockedStamps];
   let activeAuth = 'account-a';
   const context = {
     user: { id: 'account-a' },
     readStoredMbtiResult: () => null,
     setMbtiType: value => writes.push(['state-mbti', value]),
-    getPassportState: () => ({ unlockedStamps }),
+    getPassportState: () => ({ unlockedStamps: [...stampsState] }),
+    unlockStamp: id => {
+      writes.push(['unlock-stamp', id]);
+      if (stampsState.includes(id)) return { status: 'duplicate' };
+      stampsState.push(id);
+      return { status: 'added', achievements: [] };
+    },
     STAMPS,
     setStampCount: count => stampCounts.push(count),
     getVisitedSites: () => [],
@@ -79,10 +86,32 @@ const active = harness();
 active.settle();
 await flush();
 assert(active.writes.some(row => row[0] === 'local-mbti' && row[1] === 'INTJ'));
+assert(active.writes.some(row => row[0] === 'unlock-stamp' && row[1] === 'quiz_completed'), 'Cloud MBTI result must auto-award quiz_completed stamp');
+assert(active.stampCounts.at(-1) === 1, 'Stamp count must refresh immediately after auto-awarding quiz_completed');
 assert(active.writes.some(row => row[0] === 'cloud-footprint' && row[1] === 'account-a' && row[2] === 'moon_map'));
 assert(active.writes.some(row => row[0] === 'local-sync-key' && row[1] === 'account-a'));
 assert(active.writes.some(row => row[0] === 'state-footprints'));
 active.cleanup();
+
+// 確認店員核銷密碼修復 migration 已存在且先鎖定再比對密碼
+const staffOracleFix = fs.readFileSync(new URL('../supabase/migrations/20261224134046_fix_staff_auth_oracle.sql', import.meta.url), 'utf8');
+assert(staffOracleFix.indexOf('IF v_fail_count >= 20 THEN') < staffOracleFix.indexOf('pg_catalog.sha256('), 'Lockout check must run before password comparison');
+
+// 登出（含登入過期）不能刪掉只存在本機的印章與積分，只清會回寫雲端的資料
+const authContextSource = fs.readFileSync(new URL('../src/contexts/SupabaseAuthContext.tsx', import.meta.url), 'utf8');
+const keysToClear = authContextSource.match(/const keysToClear = \[([\s\S]*?)\]/)?.[1] ?? '';
+assert(keysToClear.includes("'user_mbti_result'"), 'Sign-out must clear the previous member MBTI cache');
+for (const key of ['moonmoon_passport', 'moonmoon_points_last_sync_ts', 'moonmoon_points_sync_ledger']) {
+  assert(!keysToClear.includes(`'${key}'`), `Sign-out must keep device-only record ${key}`);
+}
+assert(authContextSource.includes('forgetVisitedSites();'), 'Sign-out must forget visited sites');
+
+// 核銷 RPC 回傳的每個錯誤代碼，核銷頁都要有對應說明
+const redeemPageSource = fs.readFileSync(new URL('../src/pages/RedeemPage.tsx', import.meta.url), 'utf8');
+const fulfillSql = staffOracleFix.slice(staffOracleFix.indexOf('FUNCTION public.fulfill_reward_redemption_staff'));
+const fulfillErrors = [...fulfillSql.matchAll(/'error', '([a-z_]+)'/g)].map(match => match[1]);
+assert(fulfillErrors.length >= 9, 'Fulfilment error codes must be readable from the migration');
+for (const code of fulfillErrors) assert(redeemPageSource.includes(`${code}: '`), `RedeemPage must explain ${code}`);
 
 // 「印章收集 N 枚」只算目前印章清單還存在的 id：舊使用者本機留著的 google_review（已移除）不能被算進去，
 // 秘密徽章 egg_master_2026_q1 仍在清單內要照算，未知 id 也不計。

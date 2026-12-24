@@ -63,6 +63,11 @@ export default function RedeemPage() {
         invalid_password: '密碼錯誤',
         invalid_code: '兌換碼格式不正確',
         invalid_used_or_expired: '兌換碼不存在、已核銷或已過期',
+        not_found: '找不到這組兌換碼，請確認後再輸入一次',
+        already_fulfilled: '這組兌換碼已經核銷過，無法重複使用',
+        cancelled: '這組兌換碼已取消，無法核銷',
+        expired: '這組兌換碼已過期，無法核銷',
+        cannot_fulfill: '這組兌換碼目前無法核銷，請聯繫門市負責人協助。',
         too_many_attempts_locked: '密碼錯太多次，請稍後再試。',
         server_configuration_error: '目前無法核銷，請聯繫門市負責人協助。',
       }
