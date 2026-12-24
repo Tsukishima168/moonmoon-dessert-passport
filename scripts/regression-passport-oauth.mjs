@@ -1114,6 +1114,7 @@ assert(rewardsApi.includes("new Error(result.error || 'reward_redeem_failed')"),
     assert(ready.includes('可兌換點數') && ready.includes('>12<'), 'ready state must show the server balance as 可兌換點數');
     assert(ready.includes('遊戲積分（不可兌換）：80'), 'local points must be labelled 遊戲積分（不可兌換）');
     assert(ready.includes('每日簽到可累積可兌換點數'), 'balance card must explain how to earn redeemable points');
+    assert(ready.includes('每滿 NT$100 累積 1 點') && ready.includes('送 5 點'), 'balance card must explain pickup and first MBTI save points');
     assert(!html(React.createElement(KiwimuRewardBalanceCard, { points: 12, status: 'ready', gamePoints: 0 })).includes('遊戲積分'), 'game points row must be hidden when there are none');
     const zero = html(React.createElement(KiwimuRewardBalanceCard, { points: 0, status: 'ready', gamePoints: 80 }));
     assert(zero.includes('>0<') && !zero.includes('>80<'), 'a server balance of 0 must show 0 even when local points exist');

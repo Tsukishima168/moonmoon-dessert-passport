@@ -161,7 +161,7 @@ const AccountRewards: React.FC<RewardShopProps> = ({ onClose }) => {
                 profile_not_found: '找不到會員資料，請重新登入後再試。',
                 reward_unavailable: '此福利目前無法兌換。',
                 reward_price_changed: '兌換點數已更新，請重新整理後再試。',
-                insufficient_points: '可兌換點數不足，無法兌換此福利。每日簽到可累積可兌換點數。',
+                insufficient_points: '可兌換點數不足，無法兌換此福利。每日簽到、自取訂單取貨完成都可累積點數。',
             };
             setErrorMessage(Object.hasOwn(msgMap, error?.message || '') ? msgMap[error?.message || ''] : '兌換未完成，請稍後再試；若持續發生，請聯繫月島協助。');
             setRedeeming(false);
