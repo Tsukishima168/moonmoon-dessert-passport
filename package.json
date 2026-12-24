@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm test",
-    "test": "node scripts/regression-passport-oauth.mjs && node scripts/test-auth-return.mjs && node scripts/test-member-journey.mjs && node scripts/test-member-hydration.mjs && node scripts/test-universe-rail.mjs && node scripts/test-liff-callback-race.mjs && node scripts/test-pickup-time-label.mjs && node scripts/test-checkin.mjs && node scripts/test-guide.mjs && node scripts/test-tracking-dedupe.mjs && node scripts/test-ga-reserved-keys.mjs && node scripts/test-in-app-browser.mjs",
+    "build": "vite build && node scripts/sitemap-lastmod.mjs && npm test",
+    "test": "node scripts/regression-passport-oauth.mjs && node scripts/test-auth-return.mjs && node scripts/test-member-journey.mjs && node scripts/test-member-hydration.mjs && node scripts/test-universe-rail.mjs && node scripts/test-liff-callback-race.mjs && node scripts/test-pickup-time-label.mjs && node scripts/test-checkin.mjs && node scripts/test-guide.mjs && node scripts/test-tracking-dedupe.mjs && node scripts/test-ga-reserved-keys.mjs && node scripts/test-in-app-browser.mjs && node scripts/test-sitemap-lastmod.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
