@@ -6,7 +6,9 @@ itself.
 
 ## Tables
 
-- `public.reward_items`: active reward catalog shown by Passport.
+- `public.reward_items`: reward catalog. Since 2026-12-24 (`reward_catalog_v2`) it holds
+  three current items (10 / 20 / 30 points), all inactive until redemption opens.
+  The ten older items are inactive.
 - `public.reward_redemptions`: immutable-ish redemption ledger for issued
   vouchers. Users can only select their own rows through RLS.
 - `public.point_transactions`: point debit history. The redemption RPC writes

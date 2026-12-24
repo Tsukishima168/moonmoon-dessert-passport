@@ -263,7 +263,7 @@ const AccountRewards: React.FC<RewardShopProps> = ({ onClose }) => {
 
                 {/* 篩選器 */}
                 <div className="flex gap-2 mb-5">
-                    {(['all', 'drink', 'dessert', 'merch'] as const).map(type => (
+                    {(['all', 'drink', 'dessert'] as const).map(type => (
                         <button
                             key={type}
                             onClick={() => setFilter(type)}

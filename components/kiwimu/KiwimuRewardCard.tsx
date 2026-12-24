@@ -1,13 +1,9 @@
 import React from 'react';
 import {
   CakeSlice,
-  Coffee,
   Coins,
   CupSoda,
   Gift,
-  ShoppingBag,
-  Sparkles,
-  Sticker as StickerIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { RedeemableItem } from '../../types';
@@ -22,16 +18,9 @@ interface KiwimuRewardCardProps {
 }
 
 const REWARD_ICON_MAP: Record<string, { Icon: LucideIcon; accent: string; bg: string }> = {
-  tea_buckwheat: { Icon: CupSoda, accent: '#0f766e', bg: '#d1fae5' },
-  coffee_iced: { Icon: Coffee, accent: '#7c2d12', bg: '#ffedd5' },
-  coffee_sicily: { Icon: Coffee, accent: '#9a3412', bg: '#ffedd5' },
-  latte_matcha: { Icon: CupSoda, accent: '#166534', bg: '#dcfce7' },
-  second_half: { Icon: CupSoda, accent: '#1d4ed8', bg: '#dbeafe' },
+  drink_hundred: { Icon: CupSoda, accent: '#0f766e', bg: '#d1fae5' },
   pudding_classic: { Icon: CakeSlice, accent: '#b45309', bg: '#fef3c7' },
-  chiffon_slice: { Icon: CakeSlice, accent: '#c2410c', bg: '#ffedd5' },
-  seasonal_fruit: { Icon: Sparkles, accent: '#be185d', bg: '#fce7f3' },
-  sticker_set: { Icon: StickerIcon, accent: '#6d28d9', bg: '#ede9fe' },
-  cooler_bag: { Icon: ShoppingBag, accent: '#1f2937', bg: '#e5e7eb' },
+  crepe_slice: { Icon: CakeSlice, accent: '#c2410c', bg: '#ffedd5' },
 };
 
 export const KiwimuRewardCard: React.FC<KiwimuRewardCardProps> = ({
