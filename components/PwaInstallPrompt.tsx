@@ -12,6 +12,8 @@ type InstallMode = 'native' | 'ios' | 'desktopSafari';
 
 const DISMISS_KEY = 'kiwimu_passport_pwa_install_dismissed_at';
 const DISMISS_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 7;
+const VISITED_KEY = 'kiwimu_passport_visited';
+const FIRST_VISIT_SESSION_KEY = 'kiwimu_passport_first_visit';
 
 const safeStorage = {
   get(key: string) {
@@ -72,7 +74,29 @@ const wasRecentlyDismissed = () => {
   return dismissedAt > 0 && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS;
 };
 
-const PwaInstallPrompt: React.FC = () => {
+/**
+ * 之前來過嗎？第一次來還沒看到內容，先不要請人加到主畫面（已登入的會員例外，見下方顯示條件）。
+ * 同一個分頁裡重新整理或登入跳轉回來，仍算第一次（用 sessionStorage 記著）。
+ * 讀不到儲存空間（無痕模式）時當作第一次。
+ */
+const checkReturningVisitor = () => {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  try {
+    if (window.localStorage.getItem(VISITED_KEY)) {
+      return window.sessionStorage.getItem(FIRST_VISIT_SESSION_KEY) === null;
+    }
+    window.sessionStorage.setItem(FIRST_VISIT_SESSION_KEY, '1');
+    window.localStorage.setItem(VISITED_KEY, '1');
+  } catch {
+    // 無痕模式可能不給寫入，下次仍當第一次。
+  }
+  return false;
+};
+
+const PwaInstallPrompt: React.FC<{ isLoggedIn: boolean }> = ({ isLoggedIn }) => {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
@@ -88,11 +112,16 @@ const PwaInstallPrompt: React.FC = () => {
   const [installMode, setInstallMode] = useState<InstallMode | null>(null);
   const [isInstallVisible, setIsInstallVisible] = useState(false);
   const [isStandalone, setIsStandalone] = useState(isStandaloneDisplay);
+  const [isReturningVisitor, setIsReturningVisitor] = useState(false);
   const [isOffline, setIsOffline] = useState(() => (
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   ));
   const [showOfflineReady, setShowOfflineReady] = useState(false);
   const [offlineReadyLeaving, setOfflineReadyLeaving] = useState(false);
+
+  useEffect(() => {
+    setIsReturningVisitor(checkReturningVisitor());
+  }, []);
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (event: Event) => {
@@ -246,7 +275,7 @@ const PwaInstallPrompt: React.FC = () => {
     );
   }
 
-  if (!isInstallVisible || !installMode || isStandalone) {
+  if (!isInstallVisible || !installMode || isStandalone || !(isReturningVisitor || isLoggedIn)) {
     return null;
   }
 

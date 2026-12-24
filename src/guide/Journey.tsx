@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Share2, X, Footprints, Leaf, Moon, CakeSlice, Feather, Cake, Shell, Stamp } from 'lucide-react'
+import { LinkArrow } from './LinkArrow'
 import { trackEventWhenReady } from '../../analytics'
 import { ENDING, MOODS, STOPS, WISHES, findMood, type Mood } from './journeyContent'
 import { useJourney } from './useJourney'
@@ -40,7 +41,7 @@ export function Wishes({ place }: { place: string }) {
         <li key={want}>
           <a href={href} onClick={() => trackEventWhenReady('guide_action_click', { guide: place, link_name: want })}>
             <img src={image} alt="" width="200" height="200" loading="lazy" />
-            <strong>{want}</strong><span>{get}</span><ArrowRight size={20} aria-hidden="true" />
+            <strong>{want}</strong><span>{get}</span><LinkArrow href={href} size={20} />
           </a>
         </li>
       ))}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
 interface KiwimuSiteCardProps {
   icon: React.ReactNode;
@@ -46,7 +46,7 @@ export const KiwimuSiteCard: React.FC<KiwimuSiteCardProps> = ({
         {visited ? (
           <CheckCircle2 size={18} className="text-brand-green" />
         ) : (
-          <ArrowRight size={16} className="text-brand-black" />
+          <ArrowUpRight size={16} className="text-brand-black" />
         )}
       </div>
     </button>
