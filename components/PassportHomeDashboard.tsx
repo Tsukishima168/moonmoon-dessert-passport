@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Coins,
   ExternalLink,
   Loader2,
   Package2,
@@ -273,6 +274,18 @@ export default function PassportHomeDashboard({
           <div><h3>我的報告</h3><p>已保存的 MBTI 報告，隨時回來讀。</p><a className="member-link" href="https://kiwimu.com/read/library?from=passport_report_library" target="_blank" rel="noopener noreferrer" onClick={() => trackOutboundNavigation('https://kiwimu.com/read/library?from=passport_report_library', 'member_report_library', { entrySurface: 'passport_return', destinationType: 'report_library' })}>開啟報告清單 <ExternalLink size={15} aria-hidden="true" /><span className="visually-hidden">（另開分頁）</span></a></div>
         </div>
       </section>
+
+      <details className="member-disclosure" id="passport-points-guide">
+        <summary><span className="member-summary-title"><Coins size={20} aria-hidden="true" />點數怎麼累積</span><span className="member-summary-meta">三種方式</span><ChevronDown size={18} aria-hidden="true" /></summary>
+        <div className="member-order-content">
+          <dl className="member-order-facts">
+            <div><dt>每日簽到</dt><dd>登入後每天簽到一次</dd></div>
+            <div><dt>自取訂單</dt><dd>取貨完成後，實付每滿 NT$100 累積 1 點</dd></div>
+            <div><dt>第一次保存測驗</dt><dd>完成主站 V1 經典人格測驗並存進帳號，送 5 點</dd></div>
+          </dl>
+          <p>訪客訂單請在下單後就登入存進護照，才會計入點數。</p>
+        </div>
+      </details>
 
       <details className="member-disclosure" ref={orderRef} id="passport-latest-order">
         <summary><span className="member-summary-title"><ReceiptText size={20} aria-hidden="true" />我的訂單</span><span className="member-summary-meta">{!userId ? '登入後查看' : loadingOrder ? '讀取中' : orderError ? '暫時無法讀取' : latestOrder ? statusLabel : '尚無訂單'}</span><ChevronDown size={18} aria-hidden="true" /></summary>
