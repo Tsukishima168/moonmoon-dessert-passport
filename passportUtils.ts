@@ -198,6 +198,18 @@ export function getVisitedSites(): string[] {
     return state.visitedSites || [];
 }
 
+/**
+ * 登出時只忘記「造訪足跡」：足跡會寫回雲端，留著會混進下一位登入者的帳號。
+ * 印章、徽章、遊戲積分與已兌換紀錄只存在這台裝置、沒有雲端備份，不能跟著清掉。
+ */
+export function forgetVisitedSites(): void {
+    const state = getPassportState();
+    if (state.visitedSites.length === 0) return;
+    state.visitedSites = [];
+    state.lastUpdatedAt = Date.now();
+    safeSetItem(STORAGE_KEY, JSON.stringify(state));
+}
+
 export function resetPassport(): void {
     localStorage.removeItem(STORAGE_KEY);
 }

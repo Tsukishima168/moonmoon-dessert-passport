@@ -9,7 +9,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User } from '@supabase/supabase-js';
-import { setDeviceId } from '../../passportUtils';
+import { forgetVisitedSites, setDeviceId } from '../../passportUtils';
 import { supabase } from '../lib/supabase';
 import {
   buildOAuthRedirectUrl,
@@ -227,19 +227,18 @@ export const SupabaseAuthProvider: React.FC<{ children: ReactNode }> = ({ childr
         // 開頁時舊登入已失效也會送 SIGNED_OUT。這時客人正要重新登入，返回網址要留著，
         // 只有本頁登入中的人登出才清掉。
         if (currentId) clearRedirectState();
-        // 清除跨帳號共用的本機快取，避免共用手機換人登入後將前一位會員資料回寫覆蓋雲端
+        // 清除會回寫雲端的本機快取，避免共用手機換人登入後，把前一位會員的資料寫進下一位的帳號。
+        // 印章與遊戲積分（moonmoon_passport）只存在本機、沒有雲端備份，而登入過期也會走到這裡，
+        // 所以只清其中的足跡；同步流水（moonmoon_points_*）要留著，否則登出就能重置每日上限。
         const keysToClear = [
           'moonmoon_device_id',
-          'moonmoon_passport',
           'moonmoon_profile_center_mvp',
           'user_mbti_result',
           'user_mbti_variant',
-          'moonmoon_points_last_sync_ts',
-          'moonmoon_points_sync_ledger',
-          'moonmoon_passport_migrated_to_supabase',
         ];
         try {
           for (const key of keysToClear) localStorage.removeItem(key);
+          forgetVisitedSites();
         } catch { /* Storage disabled */ }
         // 順手清掉歷史主站曾寫入的明文 Email Cookie
         try {
