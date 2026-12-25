@@ -37,9 +37,12 @@ for(const [width,height,hour,sky] of [[375,812,7,'morning'],[390,844,12,'noon'],
  }
  // 走到定點時腳要踩在路上，而且不蓋住該地點的名牌。
  const stops={shop:[42,49.8],quiz:[52.7,32.2],door:[61.3,69.7],pass:[38.6,78.1]}
- const hrefs={shop:'map.kiwimu.com/menu',quiz:'kiwimu.com/read/quiz',door:'map.kiwimu.com/?',pass:'/?tab=hub'}
+ const hrefs={shop:'map.kiwimu.com/menu',quiz:'https://kiwimu.com/quiz?',door:'map.kiwimu.com/?',pass:'/?tab=hub'}
  const labels={shop:'甜點店',quiz:'觀景台',door:'到店取貨',pass:'護照'}
  const visit=async key=>{const b=p.getByRole('button',{name:labels[key],exact:true});await b.click();assert.equal(await b.getAttribute('aria-pressed'),'true')}
+ // 第一次來：四個地方標 1–4，主按鈕帶去 1 號，焦點留在地圖上的 1 號。
+ assert.deepEqual(await p.locator('.chart button').allInnerTexts().then(t=>t.map(x=>x.replace(/\s/g,''))),['1觀景台','2甜點店','3到店取貨','4護照'])
+ assert.equal(await p.locator('#answers>*').last().innerText(),'從 1 號開始')
  for(const key of ['shop','quiz']){
   const before=await xy()
   await visit(key)
@@ -64,11 +67,14 @@ for(const [width,height,hour,sky] of [[375,812,7,'morning'],[390,844,12,'noon'],
  assert(await p.locator('#answers a').last().evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight))
  await p.getByRole('button',{name:/回地圖/}).click()
  assert.equal(await p.locator('#stage[data-inside]').count(),0)
- assert.equal(await p.locator('.chart button:focus').innerText(),labels.door)
+ assert.equal(await p.locator('.chart button:focus').getAttribute('data-place'),'door')
+ await p.locator('#answers button').click()
+ assert.equal(await p.locator('.chart button:focus').getAttribute('data-place'),'quiz')
+ await at('quiz')
  const events=await p.evaluate(()=>window.events)
- assert.equal(events.length,10)
- assert.deepEqual(events.filter(([n])=>n==='island_place_select').map(([,v])=>v.place),['shop','quiz','door','pass','door'])
- assert.deepEqual(events.filter(([n])=>n==='island_place_arrive').map(([,v])=>v.place),['shop','quiz','pass','door'])
+ assert.equal(events.length,12)
+ assert.deepEqual(events.filter(([n])=>n==='island_place_select').map(([,v])=>v.place),['shop','quiz','door','pass','door','quiz'])
+ assert.deepEqual(events.filter(([n])=>n==='island_place_arrive').map(([,v])=>v.place),['shop','quiz','pass','door','quiz'])
  assert.equal(events[0][0],'island_view')
  assert(events.every(([,v])=>v.period===sky&&v.site_id==='passport'))
  assert.deepEqual(errors,[])

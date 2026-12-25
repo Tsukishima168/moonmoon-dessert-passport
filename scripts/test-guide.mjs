@@ -32,6 +32,10 @@ for (const href of links) {
   // line.me 只准連月島官方帳號，避免誤連到別的活動頁。
   assert.ok(url.hostname !== 'line.me' || url.pathname === '/R/ti/p/@kiwimu', `LINE 連結不是月島官方帳號：${href}`);
 }
+// 新客人的測驗入口一律走免費的 V1，不能又連回要付費才看得完的 V2。
+const quizLinks = [...links, ...readFileSync('src/guide/annan/Island.tsx', 'utf8').matchAll(/https:\/\/kiwimu\.com[^'"]*/g)].map(String);
+assert.ok(!quizLinks.some((href) => href.includes('/read/quiz')), '新手說明的測驗要連到 V1（/quiz）');
+assert.equal(GUIDES.find((g) => g.slug === 'quiz').action.href, 'https://kiwimu.com/quiz?from=passport_guide');
 for (const { slug } of FAQS) assert.ok(!slug || GUIDES.some((g) => g.slug === slug), `FAQ 連到不存在的 ${slug}`);
 
 // 每一步都要有一個互動畫面，而且對話不能太長（手機對話框最多三行）。

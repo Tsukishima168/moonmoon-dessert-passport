@@ -30,8 +30,9 @@
 .guide-wishes a { border-color:var(--member-line); }
 .guide-howto { margin-bottom:56px; }
 .guide-howto > div { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
-.guide-howto a { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 18px; border:1px solid var(--member-line); border-radius:99px; background:#fffdf7; font-size:15px; font-weight:600; }
-.guide-howto a:hover { background:#ebe6d8; }
+.guide-howto > div a { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 18px; border:1px solid var(--member-line); border-radius:99px; background:#fffdf7; font-size:15px; font-weight:600; }
+.guide-howto > div a:hover { background:#ebe6d8; }
+.guide-howto-more { margin-top:12px; }
 
 .guide-faq { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:32px; }
 .guide-faq h2, .guide-others h2, .guide-contact h2 { font-size:24px; font-weight:700; line-height:1.5; }
