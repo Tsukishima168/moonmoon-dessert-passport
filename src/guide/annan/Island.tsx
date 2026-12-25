@@ -4,13 +4,16 @@ import {trackEventWhenReady as track} from '../../../analytics'
 import {supabase} from '../../lib/supabase'
 import {useSupabaseAuth} from '../../contexts/SupabaseAuthContext'
 import {bringToLife} from './life'
+import {QUIZ_URL} from '../content'
 import './island.css'
 
+/** 排列順序就是第一次來的順序：測驗（可跳過）→ 甜點 → 取貨 → 護照。畫面上的 1–4 由這裡來。 */
 type Place={key:string,label:string,x:number,y:number,line:string,cta:string,href:string,more?:{label:string,to:string}}
-const hello={line:'這裡是月島。想先去哪裡？點一個地方，我們走過去。',cta:'看甜點菜單',href:'https://map.kiwimu.com/menu?from=passport_guide',more:{label:'預訂教學',to:'/guide/order'}}
+const MENU_URL='https://map.kiwimu.com/menu?from=passport_guide'
+const hello={line:'這裡是月島。第一次來，照號碼走一圈。只想吃甜點，直接去 2 號。'}
 const places:Place[]=[
- {key:'shop',label:'甜點店',x:23,y:51,line:'跟我去甜點店，挑一個喜歡的口味吧。',cta:'看甜點菜單',href:'https://map.kiwimu.com/menu?from=passport_guide',more:{label:'預訂教學',to:'/guide/order'}},
- {key:'quiz',label:'觀景台',x:76,y:21,line:'風有點大。想看看哪一片風景最像你嗎？',cta:'找我的風景',href:'https://kiwimu.com/read/quiz?from=passport_guide',more:{label:'測驗怎麼玩',to:'/guide/quiz'}},
+ {key:'quiz',label:'觀景台',x:76,y:21,line:'不知道吃什麼？先做個測驗，看你是哪一型。趕時間就去 2 號。',cta:'開始測驗',href:QUIZ_URL,more:{label:'測驗怎麼玩',to:'/guide/quiz'}},
+ {key:'shop',label:'甜點店',x:23,y:51,line:'跟我去甜點店，挑一個喜歡的口味吧。',cta:'看甜點菜單',href:MENU_URL,more:{label:'預訂教學',to:'/guide/order'}},
  {key:'door',label:'到店取貨',x:78,y:56,line:'到店說訂購人的名字，就能帶甜點回家。',cta:'看怎麼去店裡',href:'https://map.kiwimu.com/?from=passport_guide',more:{label:'查我的訂單',to:'/?tab=hub'}},
  {key:'pass',label:'護照',x:20,y:72,line:'訂單、報告和集章，都收在這一本裡。',cta:'開啟會員護照',href:'/?tab=hub',more:{label:'會員說明',to:'/guide/member'}}
 ]
@@ -97,6 +100,22 @@ export default function Island(){
   lastButton.current?.focus({preventScroll:true})
  }
  const life=useRef<ReturnType<typeof bringToLife>>(null)
+ function visit(p:Place,button:HTMLButtonElement|null){
+  if(closeUp&&picked===p){backToMap();return}
+  reported.current=false
+  lastButton.current=button
+  arrive('')
+  if(picked!==p)ready('')
+  choose(p)
+  life.current?.go(p.key)
+  track('island_place_select',{place:p.key,period:time})
+ }
+ // 「從 1 號開始」按下後會換成別的按鈕，所以把焦點交給地圖上的 1 號。
+ function start(){
+  const first=chart.current?.querySelector<HTMLButtonElement>('button[data-place='+places[0].key+']')??null
+  visit(places[0],first)
+  first?.focus({preventScroll:true})
+ }
  const {hash,search}=useLocation()
  const source=new URLSearchParams(search).get('from')
  const walletOrigin=useRef(hash==='#wallet'?(source==='map_order'?'map':source==='shop_order'?'shop':'direct'):'island')
@@ -126,19 +145,12 @@ export default function Island(){
   <img alt={portraits[picked.key]} src={portrait}
    onLoad={()=>ready(portrait)} onError={()=>ready('')}/>
  </div>}
- {places.map(p=><button key={p.key} data-place={p.key} style={{left:p.x+'%',top:p.y+'%'}} aria-pressed={picked===p} onClick={e=>{
-  if(closeUp&&picked===p){backToMap();return}
-  reported.current=false
-  lastButton.current=e.currentTarget
-  arrive('')
-  if(picked!==p)ready('')
-  choose(p)
-  life.current?.go(p.key)
-  track('island_place_select',{place:p.key,period:time})}}><span>{p.label}</span></button>)}
+ {places.map((p,i)=><button key={p.key} data-place={p.key} style={{left:p.x+'%',top:p.y+'%'}} aria-pressed={picked===p} onClick={e=>visit(p,e.currentTarget)}><span><b aria-hidden="true">{i+1}</b>{p.label}</span></button>)}
  </div></div>
  <header>{closeUp?<button type="button" onClick={backToMap}>‹ 回地圖</button>:<Link to="/guide">說明首頁</Link>}<h1>月島 · {names[time]}</h1></header></div>
  <section id="talk"><div id="name"><b>Kiwimu</b></div><div id="voice" aria-live="polite"><span key={place.line}>{place.line}</span></div>
- <div id="answers">{place.more&&<Link to={place.more.to}>{place.more.label}</Link>}<a href={place.href} onClick={()=>track('guide_action_click',{guide:'island',link_name:place.cta})}>{place.cta}</a></div>
+ <div id="answers">{picked?<>{picked.more&&<Link to={picked.more.to}>{picked.more.label}</Link>}<a href={picked.href} onClick={()=>track('guide_action_click',{guide:'island',link_name:picked.cta})}>{picked.cta}</a></>
+  :<><a href={MENU_URL} onClick={()=>track('guide_action_click',{guide:'island',link_name:'看甜點菜單'})}>直接看菜單</a><button type="button" onClick={start}>從 1 號開始</button></>}</div>
  <nav><a href="/?tab=hub">我的護照</a><a href="https://gacha.kiwimu.com/store?from=passport_island" onClick={()=>track('guide_action_click',{guide:'island',link_name:'來店扭蛋'})}>來店扭蛋</a><Link to="/guide">全部說明</Link>{visible&&<button onClick={()=>{walletOrigin.current='island';open(true)}}>消費點數</button>}</nav>
  </section></main>
  {visible&&<dialog ref={wallet} aria-label="會員消費點數" onClose={()=>open(false)}><button onClick={()=>wallet.current?.close()}>關閉</button>{opened&&<Wallet key={user?.id} account={user?.id||''}/>}</dialog>}

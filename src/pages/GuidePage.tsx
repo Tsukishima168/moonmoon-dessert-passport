@@ -48,10 +48,9 @@ function GuideIndex() {
       <section className="guide-hero">
         <div>
           <h1><span>月島，一座</span><span>可以玩的甜點島</span></h1>
-          <p>跟著 Kiwimu 逛一圈：挑甜點、找風景、查訂單。<span className="guide-nowrap">不用登入。</span></p>
+          <p>跟著 Kiwimu 走四站：做測驗、挑甜點、到店取貨、開護照。<span className="guide-nowrap">不用先登入。</span></p>
           <div className="guide-hero-actions">
-            <Link className="member-button member-button-gold" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '逛月島' })}>月島導覽<ArrowRight size={18} aria-hidden="true" /></Link>
-            <Link className="guide-hero-link" to="/guide/start">第一次來？開始新手旅程</Link>
+            <Link className="member-button member-button-gold" to="/guide/island" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '逛月島' })}>第一次來，從這裡開始<ArrowRight size={18} aria-hidden="true" /></Link>
             <Action className="guide-hero-link" guide="in_store" link={{ label: '我在店裡，要抽扭蛋', href: STORE_GACHA_URL }} />
           </div>
         </div>
@@ -72,6 +71,8 @@ function GuideIndex() {
             </Link>
           ))}
         </div>
+        {/* 登島證是遊戲，不是第二個起點，所以放在這裡、不放首屏。 */}
+        <p className="guide-howto-more"><Link className="member-link" to="/guide/start" onClick={() => trackEventWhenReady('guide_action_click', { guide: 'index', link_name: '登島證' })}>玩一分鐘，拿一張登島證<ArrowRight size={16} aria-hidden="true" /></Link></p>
       </nav>
 
       <section className="guide-faq" aria-labelledby="guide-faq-title">

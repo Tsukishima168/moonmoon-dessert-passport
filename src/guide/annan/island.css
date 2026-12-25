@@ -52,8 +52,9 @@
 /* 手機寬度下，地圖比視窗寬，「護照」熱區左緣會被切掉；只縮這一顆的寬度，文字標籤位置不變。 */
 @container (max-width:479px){.annan-game .chart button[data-place=pass]{width:30%}}
 .annan-game .chart button span{display:block;padding:3px 11px;white-space:nowrap;border-radius:20px;font-size:clamp(12px,2.5cqh,16px);font-weight:650;background:var(--deep);color:var(--cream)}
+.annan-game .chart button span b{display:inline-grid;place-items:center;width:1.5em;height:1.5em;margin:0 .4em 0 -.35em;border-radius:50%;font-size:.86em;line-height:1;font-weight:750;background:var(--gold);color:var(--deep)}
 .annan-game .chart button[aria-pressed=true] span{background:var(--cream);color:var(--deep)}
-.annan-game .chart button[aria-pressed=true] span:before{content:'✦ ';content:'✦ '/'';color:var(--green)}
+.annan-game .chart button[aria-pressed=true] span b{background:var(--deep);color:var(--cream)}
 .annan-game #talk{padding-top:12px}
 .annan-game #voice{min-height:3.2em;margin:3px 0 10px;text-wrap:pretty}
 .annan-game nav{margin-top:6px}
@@ -93,7 +94,6 @@
  transform:none;align-items:center
 }
 .annan-game #stage[data-inside] .chart button span{font-size:clamp(12px,3.4cqw,16px);padding:4px 6px}
-.annan-game #stage[data-inside] .chart button span:before{content:none}
 @media(prefers-reduced-motion:no-preference){
  .annan-game #stage[data-inside] .visit img{animation:moon-enter .58s ease-out both}
 }

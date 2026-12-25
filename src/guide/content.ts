@@ -42,15 +42,17 @@ const from = (url: string) => `${url}?from=passport_guide`;
 
 export const STORE_GACHA_URL = from('https://gacha.kiwimu.com/store');
 export const LINE_URL = 'https://line.me/R/ti/p/@kiwimu';
+/** 新客人一律走 V1（測驗與結果免費）。V2 從第二章起要付費，只放在測驗說明的「更多」裡。 */
+export const QUIZ_URL = from('https://kiwimu.com/quiz');
 
 export const GUIDE_INDEX = {
   title: '月島，一座可以玩的甜點島',
-  description: '跟著 Kiwimu 逛月島：挑甜點、找風景、查訂單，第一次來也知道怎麼走。不用登入。',
+  description: '第一次來月島，跟著 Kiwimu 走四站：做測驗、挑甜點、到店取貨、開護照。不用先登入。',
 };
 
 export const GUIDES: Guide[] = [
   {
-    // 互動版是月島地圖（annan/Island.tsx）。舊的登島旅程（Journey.tsx）12/17 起沒有入口。
+    // 第一次來的起點是月島地圖（annan/Island.tsx）。這一頁的互動版是登島證小遊戲（Journey.tsx），入口在 /guide 的試玩區。
     slug: 'start',
     intent: '第一次來月島',
     summary: '島上有什麼，一次看完',
@@ -58,7 +60,7 @@ export const GUIDES: Guide[] = [
     lead: '月島是台南安南區的甜點店，也是一座可以玩的島。甜點是入口，Kiwimu 會陪你認識自己、碰碰運氣，把每次來的紀錄留下來。',
     unordered: true,
     steps: [
-      { title: '認識自己', text: '做 40 題生活情境的測驗，免費看你的類型和第一章。', link: { label: '開始測驗', href: from('https://kiwimu.com/read/quiz') } },
+      { title: '認識自己', text: '做 40 題測驗，免費看你的類型。免費登入，還能看你的靈魂甜點。', link: { label: '開始測驗', href: QUIZ_URL } },
       { title: '吃點甜的', text: '從菜單挑一款，選好日期，到店帶走。', link: { label: '看甜點菜單', href: from('https://map.kiwimu.com/menu') } },
       { title: '碰碰運氣', text: '線上每天免費轉一次，收一句祝福。店內活動開放時，當天消費或取貨就能再抽一次扭蛋。', link: { label: '打開遊戲中心', href: from('https://gacha.kiwimu.com/') } },
       { title: '留下紀錄', text: '登入會員護照，訂單、測驗報告和集章都在一起。', link: { label: '打開會員護照', href: '/?tab=hub' } },
@@ -76,15 +78,15 @@ export const GUIDES: Guide[] = [
     title: '怎麼做人格測驗',
     lead: '測驗沒有標準答案。兩個選項都像你的時候，選最近比較常出現的反應。',
     steps: [
-      { title: '打開測驗', say: '按下「開始測驗」，不用先註冊。', reply: '出發！', text: '進入 Kiwimu MBTI 開始作答，不用先註冊。' },
+      { title: '打開測驗', say: '按下「開始測驗」，不用先註冊。', reply: '出發！', text: '打開就是第一題，不用先註冊。' },
       { title: '回答 40 題', say: '選一個比較像你的答案。', reply: '選好就會到下一題。想改答案，按「上一題」。', text: '點一個答案就會到下一題。想修改，按「上一題」。' },
-      { title: '中途可以休息', say: '累了嗎？按「暫停作答」。', reply: '進度留在這個瀏覽器，用同一台裝置回來繼續。', text: '按「暫停作答」。進度會留在同一台裝置的同一個瀏覽器。' },
-      { title: '看結果', say: '答完了，翻開結果卡。', reply: '這是示範的類型。你的結果和第一章可以免費看。', text: '答完會看到你的類型，以及免費試讀的第一章。' },
-      { title: '把報告留下來', say: '取得完整報告時登入，就能收進書架。', reply: '收好了。之後從「我的報告」再打開。', text: '取得完整報告時登入，之後可以從「我的報告」再打開。' },
+      { title: '中途可以休息', say: '累了嗎？直接關掉也可以。', reply: '進度留在這個瀏覽器，用同一台裝置回來繼續。', text: '直接關掉頁面就好。進度會留在同一台裝置的同一個瀏覽器，回來接著做。' },
+      { title: '看結果', say: '答完了，翻開結果卡。', reply: '這是示範的類型。你的結果可以免費看。', text: '答完就會看到你的類型，不用付費。' },
+      { title: '看靈魂甜點', say: '想看你的靈魂甜點？登入就會打開。', reply: '打開了，不用付費。結果也存進你的帳號。', text: '在結果頁按「登入解鎖完整報告」，免費看靈魂甜點和其他分析，結果也會存進帳號。' },
     ],
-    notes: ['完整報告的價格與優惠，以報告頁當下顯示的為準。', '測驗用來認識自己的習慣，不是心理診斷。'],
-    action: { label: '開始測驗', href: from('https://kiwimu.com/read/quiz') },
-    more: [{ label: '我的報告', href: from('https://kiwimu.com/read/library') }],
+    notes: ['想讀更長的版本，可以做「V2 敘事探索」。第一章免費，後面的章節要付費，價格以報告頁當下顯示的為準。', '測驗用來認識自己的習慣，不是心理診斷。'],
+    action: { label: '開始測驗', href: QUIZ_URL },
+    more: [{ label: 'V2 敘事探索', href: from('https://kiwimu.com/read') }, { label: '我的報告', href: from('https://kiwimu.com/read/library') }],
   },
   {
     slug: 'order',

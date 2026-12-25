@@ -41,7 +41,7 @@ export const ENDING = {
 
 /** 用客人想要的東西分，不用網站名稱分。 */
 export const WISHES = [
-  { want: '想更認識自己', get: '40 題免費測驗，看你是哪一型', image: art('mood-quiet'), href: 'https://kiwimu.com/read/quiz?from=passport_guide' },
+  { want: '想更認識自己', get: '40 題免費測驗，看你是哪一型', image: art('mood-quiet'), href: 'https://kiwimu.com/quiz?from=passport_guide' },
   { want: '想吃點甜的', get: '從菜單挑一款，選好日期到店拿', image: art('taste-basque'), href: 'https://map.kiwimu.com/menu?from=passport_guide' },
   { want: '想要一點好運', get: '線上每天免費轉一次，收一句祝福', image: art('capsule'), href: 'https://gacha.kiwimu.com/?from=passport_guide' },
   { want: '想把紀錄留著', get: '訂單、報告、集章放在一起', image: art('face'), href: '/?tab=hub' },

@@ -61,7 +61,7 @@ function QuizPause({ done, act }: SceneProps) {
       <div className="play-bar"><i style={{ width: '45%' }} /></div>
       <p className="play-big">{done ? '先休息，喝杯茶。' : '已完成 17 題'}</p>
       <p>{done ? '回來時，從第 18 題繼續。' : '不用一次做完。'}</p>
-      <Tap done={done} act={act}>{done ? <><Check size={18} aria-hidden="true" />進度已保留</> : <><Pause size={18} aria-hidden="true" />暫停作答</>}</Tap>
+      <Tap done={done} act={act}>{done ? <><Check size={18} aria-hidden="true" />進度已保留</> : <><Pause size={18} aria-hidden="true" />先關掉</>}</Tap>
     </Screen>
   )
 }
@@ -85,7 +85,7 @@ function QuizSave({ done, act }: SceneProps) {
         <b data-in={done || undefined}>ENFP-A</b>
         <i />
       </div>
-      <Tap done={done} act={act}>{done ? <><Check size={18} aria-hidden="true" />已收進書架</> : '登入，收好報告'}</Tap>
+      <Tap done={done} act={act}>{done ? <><Check size={18} aria-hidden="true" />已打開</> : '登入解鎖完整報告'}</Tap>
     </Screen>
   )
 }
