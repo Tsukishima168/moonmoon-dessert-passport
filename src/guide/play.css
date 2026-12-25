@@ -103,7 +103,7 @@
 .play-field { display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:12px; background:#f1eee4; font-weight:600; text-align:left; animation:play-pop .3s both; }
 .play-field:nth-child(2) { animation-delay:.12s; } .play-field:nth-child(3) { animation-delay:.24s; }
 .play-field small { font-size:14px; font-weight:500; color:var(--member-muted); }
-.play-code { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+.play-code { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .play-code i { display:grid; place-items:center; height:46px; border:2px solid var(--member-line); border-radius:10px; font-size:22px; font-style:normal; font-weight:800; }
 .play-code i[data-on] { border-color:#304f2f; background:#e6e8d9; }
 .play-keys { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
