@@ -130,7 +130,8 @@ function GuideText({ slug, onPlay }: { slug: string; onPlay: () => void }) {
       </article>
       <nav className="guide-others" aria-label="其他說明">
         <h2>其他說明</h2>
-        <div>{others.map((item) => <Link key={item.slug} to={`/guide/${item.slug}`}>{item.intent}</Link>)}</div>
+        {/* 「第一次來月島」的起點只有月島導覽，不再另外帶去登島證。 */}
+        <div>{others.map((item) => <Link key={item.slug} to={item.slug === 'start' ? '/guide/island' : `/guide/${item.slug}`}>{item.intent}</Link>)}</div>
       </nav>
       <Contact />
     </>
