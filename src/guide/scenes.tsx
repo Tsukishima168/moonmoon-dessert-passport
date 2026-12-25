@@ -197,21 +197,21 @@ function GachaScan({ done, act }: SceneProps) {
 }
 
 function GachaCode({ done, act }: SceneProps) {
-  const [code, setCode] = React.useState(done ? '246810' : '')
+  const [code, setCode] = React.useState(done ? '2468' : '')
   const press = (digit: string) => {
-    if (code.length === 6) return
+    if (code.length === 4) return
     const next = code + digit
     setCode(next)
-    if (next.length === 6) act()
+    if (next.length === 4) act()
   }
   return (
     <Screen title="今日驗證碼">
-      <p>店員說：「今天是 <b>246810</b>」</p>
-      <div className="play-code" role="status" aria-label={`已輸入 ${code.length} 碼`}>{Array.from({ length: 6 }, (_, i) => <i key={i} data-on={Boolean(code[i]) || undefined}>{code[i]}</i>)}</div>
-      {code.length === 6
+      <p>店員說：「今天是 <b>2468</b>」</p>
+      <div className="play-code" role="status" aria-label={`已輸入 ${code.length} 碼`}>{Array.from({ length: 4 }, (_, i) => <i key={i} data-on={Boolean(code[i]) || undefined}>{code[i]}</i>)}</div>
+      {code.length === 4
         ? <p className="play-ok"><Check size={20} aria-hidden="true" />驗證通過</p>
         : <div className="play-keys">{['2', '4', '6', '8', '1', '0'].map((digit) =>
-          <button key={digit} type="button" className={digit === '246810'[code.length] ? 'play-tap' : ''} onClick={() => digit === '246810'[code.length] && press(digit)}>{digit}</button>)}</div>}
+          <button key={digit} type="button" className={digit === '2468'[code.length] ? 'play-tap' : ''} onClick={() => digit === '2468'[code.length] && press(digit)}>{digit}</button>)}</div>}
     </Screen>
   )
 }
