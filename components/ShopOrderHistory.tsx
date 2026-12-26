@@ -83,9 +83,9 @@ const ShopOrderHistory: React.FC<ShopOrderHistoryProps> = ({ userId, onLogin }) 
   }, [userId, reloadVersion]);
 
   const handleOpenShop = () => {
-    const outboundUrl = new URL('https://map.kiwimu.com/menu');
+    const outboundUrl = new URL('https://shop.kiwimu.com/');
     outboundUrl.searchParams.set('from', 'passport');
-    window.open(outboundUrl.toString(), '_blank');
+    window.open(outboundUrl.toString(), '_blank', 'noopener,noreferrer');
   };
 
   return (

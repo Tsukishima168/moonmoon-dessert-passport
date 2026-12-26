@@ -151,7 +151,7 @@ export default function Island(){
  <section id="talk"><div id="name"><b>Kiwimu</b></div><div id="voice" aria-live="polite"><span key={place.line}>{place.line}</span></div>
  <div id="answers">{picked?<>{picked.more&&<Link to={picked.more.to}>{picked.more.label}</Link>}<a href={picked.href} onClick={()=>track('guide_action_click',{guide:'island',link_name:picked.cta})}>{picked.cta}</a></>
   :<><a href={MENU_URL} onClick={()=>track('guide_action_click',{guide:'island',link_name:'看甜點菜單'})}>直接看菜單</a><button type="button" onClick={start}>從 1 號開始</button></>}</div>
- <nav><a href="/?tab=hub">我的護照</a><a href="https://gacha.kiwimu.com/store?from=passport_island" onClick={()=>track('guide_action_click',{guide:'island',link_name:'來店扭蛋'})}>來店扭蛋</a><Link to="/guide">全部說明</Link>{visible&&<button onClick={()=>{walletOrigin.current='island';open(true)}}>消費點數</button>}</nav>
+ <nav><a href="/?tab=hub">我的護照</a><a href="https://gacha.kiwimu.com/store?from=passport_island" onClick={()=>track('guide_action_click',{guide:'island',link_name:'來店扭蛋'})}>來店扭蛋 ↗</a><Link to="/guide">全部說明</Link>{visible&&<button onClick={()=>{walletOrigin.current='island';open(true)}}>消費點數</button>}</nav>
  </section></main>
  {visible&&<dialog ref={wallet} aria-label="會員消費點數" onClose={()=>open(false)}><button onClick={()=>wallet.current?.close()}>關閉</button>{opened&&<Wallet key={user?.id} account={user?.id||''}/>}</dialog>}
  </div>

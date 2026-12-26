@@ -55,7 +55,7 @@ interface PassportHomeDashboardProps {
 }
 
 function openShopMenu() {
-  const outboundUrl = new URL('https://map.kiwimu.com/menu');
+  const outboundUrl = new URL('https://shop.kiwimu.com/');
   outboundUrl.searchParams.set('from', 'passport');
   window.open(outboundUrl.toString(), '_blank', 'noopener,noreferrer');
 }
@@ -249,7 +249,7 @@ export default function PassportHomeDashboard({
         <div className="member-welcome-copy">
           <p className="member-eyebrow">MOON ISLAND · YOUR PASSPORT</p>
           <h2 id="member-welcome-title">{hasIdentity ? <><span>{displayName}，</span><span>歡迎回來。</span></> : <><span>在月島，</span><span>留一份日常。</span></>}</h2>
-          <p className="member-welcome-intro">{hasIdentity ? '今天的小事、累積的印章，都從這裡繼續。' : '你的集章、訂單與已購報告，在這裡找到。'}</p>
+          <p className="member-welcome-intro">{hasIdentity ? '今天的小事、累積的印章，都從這裡繼續。' : '你的集章、訂單與保存的報告，在這裡找到。'}</p>
           <div className="member-next-action">
             <h3>{nextAction.title}</h3>
             <p>{nextAction.description}</p>
@@ -284,7 +284,7 @@ export default function PassportHomeDashboard({
           <dl className="member-order-facts">
             <div><dt>每日簽到</dt><dd>{CHECKIN_RULE_TEXT}</dd></div>
             <div><dt>自取訂單</dt><dd>取貨完成後，實付每滿 NT$100 累積 1 點</dd></div>
-            <div><dt>第一次保存測驗</dt><dd>完成主站 V1 經典人格測驗並存進帳號，送 5 點</dd></div>
+            <div><dt>第一次保存測驗</dt><dd>完成主站 40 題人格測驗（V1 或 V2）並存進帳號，送 5 點</dd></div>
           </dl>
           <p>訪客訂單請在下單後就登入存進護照，才會計入點數。</p>
         </div>
@@ -296,8 +296,8 @@ export default function PassportHomeDashboard({
           {!userId ? <p>使用首頁的 Google 登入後，這裡會顯示該帳號最近的甜點訂單。</p>
             : loadingOrder ? <p role="status" className="member-loading"><Loader2 size={18} className="animate-spin" />正在讀取最新訂單…</p>
             : orderError ? <div role="alert"><h3>訂單暫時無法讀取</h3><p>{orderError}</p><button type="button" className="member-button" onClick={() => setOrderReload(value => value + 1)}>重試讀取訂單</button></div>
-            : latestOrder ? <div><div className="member-order-heading"><h3>最近一筆訂單</h3><span className="member-state">{statusLabel}</span></div><p className="member-order-number">{latestOrder.order_id}</p><dl className="member-order-facts"><div><dt>取貨時間</dt><dd>{formatPickupTime(latestOrder)}</dd></div><div><dt>訂單金額</dt><dd>NT$ {Number(latestOrder.final_price ?? latestOrder.total_price ?? 0).toLocaleString()}</dd></div><div><dt>訂購來源</dt><dd>{getOrderSourceLabel(latestOrder)}</dd></div></dl><p>{ORDER_STATUS_NOTE}</p><button type="button" className="member-link" onClick={() => trackSectionClick('latest_order', 'shop', openShopMenu)}>前往甜點選單 <ExternalLink size={15} aria-hidden="true" /></button></div>
-            : <div><h3>還沒有找到你的訂單</h3><p>使用同一個會員帳號登入下單，之後可在這裡查看最近的訂單；付款與取貨以店家通知為準。</p><button type="button" className="member-link" onClick={() => trackSectionClick('latest_order_empty', 'shop', openShopMenu)}>看看甜點選單 <ExternalLink size={15} aria-hidden="true" /></button></div>}
+            : latestOrder ? <div><div className="member-order-heading"><h3>最近一筆訂單</h3><span className="member-state">{statusLabel}</span></div><p className="member-order-number">{latestOrder.order_id}</p><dl className="member-order-facts"><div><dt>取貨時間</dt><dd>{formatPickupTime(latestOrder)}</dd></div><div><dt>訂單金額</dt><dd>NT$ {Number(latestOrder.final_price ?? latestOrder.total_price ?? 0).toLocaleString()}</dd></div><div><dt>訂購來源</dt><dd>{getOrderSourceLabel(latestOrder)}</dd></div></dl><p>{ORDER_STATUS_NOTE}</p><button type="button" className="member-link" onClick={() => trackSectionClick('latest_order', 'shop', openShopMenu)}>前往線上商城下單 <ExternalLink size={15} aria-hidden="true" /></button></div>
+            : <div><h3>還沒有找到你的訂單</h3><p>使用同一個會員帳號登入下單，之後可在這裡查看最近的訂單；付款與取貨以店家通知為準。</p><button type="button" className="member-link" onClick={() => trackSectionClick('latest_order_empty', 'shop', openShopMenu)}>去線上商城選甜點 <ExternalLink size={15} aria-hidden="true" /></button></div>}
         </div>
       </details>
 
