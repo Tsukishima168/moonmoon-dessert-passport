@@ -34,6 +34,7 @@ interface PassportHomeDashboardProps {
   passportMode: string;
   userLevel: number;
   points: number | null;
+  pointsExpiresAt?: string | null;
   unlockedCount: number;
   visitedSiteCount: number;
   visitedSiteTotal: number;
@@ -65,6 +66,7 @@ export default function PassportHomeDashboard({
   passportMode,
   userLevel,
   points,
+  pointsExpiresAt,
   unlockedCount,
   visitedSiteCount,
   visitedSiteTotal,
@@ -263,6 +265,7 @@ export default function PassportHomeDashboard({
           <img src="/assets/member-green/kiwimu-welcome-841d2d20d0.webp" alt="Kiwimu 在綠葉旁等待你的下一次回訪" width="1517" height="1037" fetchPriority="high" />
           <div className="member-card-holder"><span>{hasIdentity ? displayName : '月島旅人'}{hasIdentity && <button type="button" className="member-name-edit" onClick={onEditName} disabled={!canEditName} aria-label="編輯護照顯示名"><PencilLine size={13} aria-hidden="true" />編輯</button>}</span></div>
           <div className="member-card-stats"><div><span>{hasIdentity ? '會員點數' : '此裝置積分'}</span><strong>{points === null ? '—' : <>{points.toLocaleString()}<small>P</small></>}</strong></div><div><span>探索印章</span><strong>{unlockedCount}<small>枚</small></strong></div></div>
+          {hasIdentity && pointsExpiresAt && !!points && <p>點數有效至 {new Date(pointsExpiresAt).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })}，每次新入點延長一年。</p>}
           <p>{hasIdentity ? (points === null ? '暫時無法讀取會員餘額，請稍後重新整理。' : redeemOpen ? '會員點數以帳戶餘額為準，可以在「點數兌換」使用。本機遊戲積分另計。' : '會員點數以帳戶餘額為準。本機遊戲積分另計，實體兌換尚未開放。') : redeemOpen ? '積分與探索印章保留於此裝置；登入後才有可兌換的會員點數。' : '積分與探索印章保留於此裝置；實體兌換尚未開放。'}</p>
         </div>
       </section>

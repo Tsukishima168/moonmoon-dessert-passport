@@ -294,7 +294,7 @@ assert(rewardLedgerMigration.includes('REVOKE ALL ON TABLE public.reward_redempt
 assert(rewardLedgerMigration.includes('CREATE OR REPLACE FUNCTION public.redeem_reward_item'), 'Reward redeem RPC must exist');
 assert(rewardLedgerMigration.includes('GRANT EXECUTE ON FUNCTION public.redeem_reward_item(TEXT, INTEGER) TO authenticated;'), 'Reward redeem RPC must be authenticated only');
 assert(rewardLedgerMigration.includes('CREATE OR REPLACE FUNCTION public.fulfill_reward_redemption_staff'), 'Staff reward fulfillment RPC must exist');
-assert(rewardsApi.includes("supabase.rpc('redeem_reward_item'"), 'Rewards API must redeem via RPC');
+assert(rewardsApi.includes("supabase.rpc('redeem_reward_item_v2'"), 'Rewards API must redeem via RPC');
 assert(rewardShop.includes('redeemRewardItem({'), 'RewardShop must call the server redemption RPC');
 assert(!rewardShop.includes('redeemItem(pendingReward.id)'), 'RewardShop must not deduct points locally before server redemption');
 
@@ -1021,7 +1021,7 @@ assert(rewardsApi.includes("new Error(result.error || 'reward_redeem_failed')"),
   const balanceCardSource = read('components/kiwimu/KiwimuRewardBalanceCard.tsx');
 
   // (1) 接線：可兌換點數只來自伺服器，且兌換成功後採用 RPC 回傳餘額
-  assert(rewardShop.includes('getServerPointsBalance(userId)'), 'RewardShop must read the redeemable balance from the server (getServerPointsBalance)');
+  assert(rewardShop.includes('getServerPointsStatus()'), 'RewardShop must read the redeemable balance from the server (getServerPointsBalance)');
   assert(rewardShop.includes('points={serverPoints}') && rewardShop.includes('userPoints={serverPoints}'), 'RewardShop balance card and reward cards must be driven by the server balance');
   assert(rewardShop.includes('setServerPoints(data.balance)'), 'RewardShop must update the balance from the redeem RPC response');
   assert(!/setUserPoints|userPoints=\{gamePoints\}|points=\{gamePoints\}/.test(rewardShop), 'RewardShop must never feed local game points into the redeemable balance');
@@ -1055,20 +1055,20 @@ assert(rewardsApi.includes("new Error(result.error || 'reward_redeem_failed')"),
       `data:text/javascript;base64,${Buffer.from(compiled.replace("'../lib/supabase'", JSON.stringify(stubUrl))).toString('base64')}`
     );
     const selectedFrom = (result) => ({
-      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => result }) }) }),
+      rpc: async () => result,
     });
     const originalConsoleError = console.error;
     console.error = () => {};
     try {
-      globalThis.__pointsStub = selectedFrom({ data: { id: 'u1', points: 7 }, error: null });
+      globalThis.__pointsStub = selectedFrom({ data: { ok: true, balance: 7 }, error: null });
       assertEqual(String(await pointsModule.getServerPointsBalance('u1')), '7', 'server balance must be returned as-is');
-      globalThis.__pointsStub = selectedFrom({ data: { id: 'u1', points: 0 }, error: null });
+      globalThis.__pointsStub = selectedFrom({ data: { ok: true, balance: 0 }, error: null });
       assertEqual(String(await pointsModule.getServerPointsBalance('u1')), '0', 'a real 0 balance must stay 0');
       globalThis.__pointsStub = selectedFrom({ data: null, error: { message: 'boom' } });
       assertEqual(String(await pointsModule.getServerPointsBalance('u1')), 'null', 'a failed read must be null, not 0');
       globalThis.__pointsStub = selectedFrom({ data: null, error: null });
       assertEqual(String(await pointsModule.getServerPointsBalance('u1')), 'null', 'a missing profile row must be null, not 0');
-      globalThis.__pointsStub = { from: () => { throw new Error('network'); } };
+      globalThis.__pointsStub = { rpc: () => { throw new Error('network'); } };
       assertEqual(String(await pointsModule.getServerPointsBalance('u1')), 'null', 'a thrown read must be null, not 0');
     } finally {
       console.error = originalConsoleError;

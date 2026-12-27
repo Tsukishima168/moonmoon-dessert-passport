@@ -41,7 +41,7 @@ import {
     loadProfileCenterDraft,
     saveProfileCenterDraftToProfile,
 } from './src/api/profileCenter';
-import { readPassportWallet } from './src/api/economy';
+import { getServerPointsStatus } from './src/api/points';
 import {
     ProfileCenterDraft,
     ProfileCenterSyncStatus,
@@ -187,7 +187,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
     }, []);
 
     const requestVersion = React.useRef(0);
-    const [wallet, setWallet] = useState<{owner:string; balance:number | null} | null>(null);
+    const [wallet, setWallet] = useState<{owner:string; balance:number | null; expiresAt:string | null} | null>(null);
     const refreshPoints = React.useCallback(async () => {
         const version = ++requestVersion.current;
         const owner = user?.id;
@@ -196,9 +196,9 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
             setPoints(getPassportState().points || 0);
             return;
         }
-        const result = await readPassportWallet({ authUserId: owner }).catch(() => null);
+        const result = await getServerPointsStatus().catch(() => null);
         if (version === requestVersion.current) {
-            setWallet({owner, balance: result?.available ? result.balance : null});
+            setWallet({owner, balance: result?.balance ?? null, expiresAt: result?.expiresAt ?? null});
         }
     }, [user?.id]);
 
@@ -621,6 +621,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                                 passportMode={passportMode}
                                 userLevel={userLevel}
                                 points={user?.id ? (wallet?.owner === user.id ? wallet.balance : null) : points}
+                                pointsExpiresAt={wallet?.owner === user?.id ? wallet?.expiresAt : null}
                                 unlockedCount={unlockedCount}
                                 visitedSiteCount={hubProfileSnapshot.visitedSiteCount}
                                 visitedSiteTotal={PUBLIC_MOONMOON_SITES.length}

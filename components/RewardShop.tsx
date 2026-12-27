@@ -6,12 +6,12 @@
  * - 開放哪些品項由資料庫決定（src/lib/useRewards.ts）；沒有開放時只顯示已拿到的兌換券。
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { getPassportPointsBalance, recordServerRewardRedemption } from '../passportUtils';
 import { RedeemableItem } from '../types';
 import { MONTHLY_REDEEM_LIMIT, countThisMonth, redeemRewardItem, type RewardRedemption } from '../src/api/rewards';
-import { getServerPointsBalance } from '../src/api/points';
+import { getServerPointsStatus } from '../src/api/points';
 import { useSupabaseAuth } from '../src/contexts/SupabaseAuthContext';
 import { KiwimuRewardBalanceCard, type RewardBalanceStatus } from './kiwimu/KiwimuRewardBalanceCard';
 import { KiwimuRewardCard } from './kiwimu/KiwimuRewardCard';
@@ -42,6 +42,8 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
     const userId = user?.id ?? null;
     // 可兌換點數 = 伺服器餘額（null = 還沒讀到／讀取失敗／訪客）
     const [serverPoints, setServerPoints] = useState<number | null>(null);
+    const [expiresAt, setExpiresAt] = useState<string | null>(null);
+    const requestIds = useRef(new Map<string, string>());
     const [serverLoadFailed, setServerLoadFailed] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
     // 遊戲積分 = 本機 localStorage，僅供參考、不可兌換
@@ -64,13 +66,14 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
         let active = true;
         setServerPoints(null);
         setServerLoadFailed(false);
-        void getServerPointsBalance(userId).then((balance) => {
+        void getServerPointsStatus().then((status) => {
             if (!active) return;
-            if (balance === null) {
+            if (status === null) {
                 setServerLoadFailed(true);
                 return;
             }
-            setServerPoints(balance);
+            setServerPoints(status.balance);
+            setExpiresAt(status.expiresAt);
         });
 
         return () => {
@@ -123,7 +126,18 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
         setRedeeming(true);
         setErrorMessage(null);
 
+        const requestKey = `passport-reward-request:${userId}:${pendingReward.id}`;
+        let requestId = requestIds.current.get(requestKey);
+        try { requestId ??= sessionStorage.getItem(requestKey) ?? undefined; } catch { /* storage unavailable */ }
+        requestId ??= crypto.randomUUID();
+        requestIds.current.set(requestKey, requestId);
+        try { sessionStorage.setItem(requestKey, requestId); } catch { /* storage unavailable */ }
+        const clearRequest = () => {
+            requestIds.current.delete(requestKey);
+            try { sessionStorage.removeItem(requestKey); } catch { /* storage unavailable */ }
+        };
         const { data, error } = await redeemRewardItem({
+            requestId,
             rewardId: pendingReward.id,
             expectedPointsCost: pendingReward.pointsCost,
         });
@@ -132,11 +146,14 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
             const msgMap: Record<string, string> = {
                 auth_required: '請先登入 Passport 後再兌換。',
                 profile_not_found: '找不到會員資料，請重新登入後再試。',
+                reward_not_open: '點數兌換預計三月開放。',
+                request_conflict: '兌換資料已更新，請重新確認。',
                 reward_unavailable: '此福利目前無法兌換。',
                 reward_price_changed: '兌換點數已更新，請重新整理後再試。',
                 monthly_limit_reached: '這個月已經兌換 2 次，下個月 1 日再來。',
                 insufficient_points: '可兌換點數不足，無法兌換此福利。連續簽到、自取訂單取貨完成都可累積點數。',
             };
+            if (Object.hasOwn(msgMap, error?.message || '')) clearRequest();
             setErrorMessage(Object.hasOwn(msgMap, error?.message || '') ? msgMap[error?.message || ''] : '還沒確認有沒有兌換成功。請先看下方「我的兌換券」，沒有新的兌換券再試一次。');
             setRedeeming(false);
             setPendingReward(null);
@@ -147,6 +164,7 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
         }
 
         // 兌換成功：可兌換點數直接採用 RPC 回傳的伺服器餘額；本機遊戲積分不動
+        clearRequest();
         recordServerRewardRedemption(pendingReward.id);
         setServerPoints(data.balance);
         setServerLoadFailed(false);
@@ -197,6 +215,7 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
                 </div>
             )}
 
+            {expiresAt && serverPoints !== null && serverPoints > 0 && <p>會員點數有效至 {new Date(expiresAt).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })}；每次新入點延長一年。</p>}
             {items.length > 0 && <>
                 {/* 可兌換點數（伺服器）＋ 遊戲積分（本機、不可兌換） */}
                 <KiwimuRewardBalanceCard
@@ -225,7 +244,7 @@ const AccountRewards: React.FC<RewardShopProps> = ({ items, coupons, onRedeemed 
                     <li>不和扭蛋獎品、優惠碼或其他優惠一起用，也不能換現金。</li>
                 </ul>
             </>}
-            {items.length === 0 && <p className="reward-closed">點數兌換尚未開放，點數會先幫你留著。</p>}
+            {items.length === 0 && <p className="reward-closed">點數兌換預計三月開放，期間仍可累積會員點數。</p>}
 
             {userId && <RewardCouponList coupons={coupons} />}
         </section>
