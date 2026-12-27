@@ -100,13 +100,14 @@ export default defineConfig(({ mode }) => {
             'assets/GuidePage-*',
             'assets/Island-*',
             'assets/RedeemPage-*',
+            'assets/jsQR-*',
             'assets/PassportPage-*',
             'assets/JoinPage-*',
           ],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\?/],
           // 只有真的有頁面的網址才用預存首頁；打錯的網址要到伺服器拿 404（和 vercel.json 的 rewrites 一致）。
-          navigateFallbackAllowlist: [/^\/$/, /^\/(?:redeem|guide\/island)\/?$/, /^\/(?:passport|join)\/[^/]+\/?$/],
+          navigateFallbackAllowlist: [/^\/$/, /^\/guide\/island\/?$/, /^\/(?:passport|join)\/[^/]+\/?$/],
           globPatterns: ['**/*.{css,js,html,svg,png,jpg,jpeg,webp,ico,txt,woff,woff2}'],
           runtimeCaching: [
             // 帶 query string 的 navigation（OAuth callback、reward link、tracking param 等）
@@ -117,6 +118,12 @@ export default defineConfig(({ mode }) => {
             {
               urlPattern: ({ request, url }: { request: Request; url: URL }) =>
                 request.mode === 'navigate' && url.search.length > 0,
+              handler: 'NetworkOnly',
+            },
+            // 核銷頁必須取用自己的 Permissions-Policy，不能回傳預存首頁的禁用相機標頭。
+            {
+              urlPattern: ({ request, url }: { request: Request; url: URL }) =>
+                request.mode === 'navigate' && /^\/redeem\/?$/.test(url.pathname),
               handler: 'NetworkOnly',
             },
             // 不帶 query 的 HTML 導航走 NetworkFirst：永遠拿最新版 index.html；

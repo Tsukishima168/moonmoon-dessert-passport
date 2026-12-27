@@ -1,4 +1,6 @@
-import React, { useState } from 'react'
+import React, { useCallback, useState } from 'react'
+import { ScanLine } from 'lucide-react'
+import RewardQrScanner from '../components/RewardQrScanner'
 import { redeemPuddingStaff } from '../api/passportSystem'
 import { fulfillRewardRedemptionStaff, type RewardRedemption } from '../api/rewards'
 import PageHeader from '../components/PageHeader'
@@ -8,18 +10,29 @@ export default function RedeemPage() {
   const [pwInput, setPwInput] = useState('')
   const [passportNum, setPassportNum] = useState('')
   const [redemptionCode, setRedemptionCode] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const [scanNotice, setScanNotice] = useState(false)
   const [redeeming, setRedeeming] = useState(false)
   const [redeemSuccess, setRedeemSuccess] = useState(false)
   const [fulfilledReward, setFulfilledReward] = useState<RewardRedemption | null>(null)
   const [preview, setPreview] = useState<RewardRedemption | null>(null)
   const [purchaseConfirmed, setPurchaseConfirmed] = useState(false)
   const [noOtherDiscount, setNoOtherDiscount] = useState(false)
-  function resetPreview() {
+  const resetPreview = useCallback(() => {
     setPreview(null)
     setPurchaseConfirmed(false)
     setNoOtherDiscount(false)
-  }
+  }, [])
   const [redeemError, setRedeemError] = useState<string | null>(null)
+
+  const handleScan = useCallback((code: string) => {
+    resetPreview()
+    setRedemptionCode(code)
+    setRedeemError(null)
+    setFulfilledReward(null)
+    setScanning(false)
+    setScanNotice(true)
+  }, [resetPreview])
 
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault()
@@ -57,7 +70,7 @@ export default function RedeemPage() {
     if (code.length < 10) { setRedeemError('請輸入完整兌換碼'); return }
     if (!pwInput.trim()) { setRedeemError('請輸入店員密碼'); return }
 
-    if (preview && (!purchaseConfirmed || !noOtherDiscount)) return
+    if (scanning || (preview && (!purchaseConfirmed || !noOtherDiscount))) return
     setRedeeming(true)
     setRedeemError(null)
     setFulfilledReward(null)
@@ -111,7 +124,7 @@ export default function RedeemPage() {
             <button
               type="button"
               disabled={redeeming}
-              onClick={() => { resetPreview(); setMode('reward'); setRedeemError(null); setRedeemSuccess(false) }}
+              onClick={() => { setScanning(false); setScanNotice(false); resetPreview(); setMode('reward'); setRedeemError(null); setRedeemSuccess(false) }}
               className={`redeem-toggle-btn${mode === 'reward' ? ' is-active' : ''}`}
               aria-pressed={mode === 'reward'}
             >
@@ -120,7 +133,7 @@ export default function RedeemPage() {
             <button
               type="button"
               disabled={redeeming}
-              onClick={() => { resetPreview(); setMode('passport'); setRedeemError(null); setFulfilledReward(null) }}
+              onClick={() => { setScanning(false); setScanNotice(false); resetPreview(); setMode('passport'); setRedeemError(null); setFulfilledReward(null) }}
               className={`redeem-toggle-btn${mode === 'passport' ? ' is-active' : ''}`}
               aria-pressed={mode === 'passport'}
             >
@@ -151,6 +164,18 @@ export default function RedeemPage() {
               autoComplete="current-password"
               required
             />
+            {mode === 'reward' && (
+              <>
+                {!scanning && <button type="button" className="member-button redeem-scan-button"
+                  disabled={redeeming} onClick={() => {
+                    resetPreview(); setScanNotice(false); setRedeemError(null); setFulfilledReward(null); setRedemptionCode(''); setScanning(true)
+                  }}>
+                  <ScanLine size={21} aria-hidden="true" /> 掃描兌換券 QR Code
+                </button>}
+                {scanning && <RewardQrScanner onScan={handleScan} onClose={() => setScanning(false)} />}
+                {scanNotice && <p role="status" className="redeem-scan-notice">已讀取 QR Code，請查詢兌換券。</p>}
+              </>
+            )}
             {mode === 'reward' ? (
               <div className="redeem-row">
                 <div className="redeem-field">
@@ -159,7 +184,7 @@ export default function RedeemPage() {
                     type="text"
                     value={redemptionCode}
                     disabled={redeeming}
-                    onChange={e => { resetPreview(); setRedemptionCode(e.target.value.toUpperCase()); setRedeemError(null); setFulfilledReward(null) }}
+                    onChange={e => { setScanning(false); setScanNotice(false); resetPreview(); setRedemptionCode(e.target.value.toUpperCase()); setRedeemError(null); setFulfilledReward(null) }}
                     placeholder="AB12CD34EF56"
                     className="redeem-field-input"
                     aria-label="兌換碼 CODE"
@@ -168,7 +193,7 @@ export default function RedeemPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={redeeming || Boolean(fulfilledReward) || Boolean(preview && (!purchaseConfirmed || !noOtherDiscount))}
+                  disabled={redeeming || scanning || Boolean(fulfilledReward) || Boolean(preview && (!purchaseConfirmed || !noOtherDiscount))}
                   className="member-button redeem-submit"
                 >
                   {redeeming ? '處理中...' : preview ? '確認核銷' : '查詢兌換券'}
@@ -216,7 +241,7 @@ export default function RedeemPage() {
               <p className="redeem-result-title">✓ 核銷完成</p>
               <p className="redeem-result-body">{fulfilledReward.reward_name}</p>
               <p className="redeem-result-note">兌換碼 {fulfilledReward.redemption_code} 已核銷</p>
-              <button type="button" className="member-button mt-4" onClick={() => { setFulfilledReward(null); setRedemptionCode('') }}>核銷下一張</button>
+              <button type="button" className="member-button mt-4" onClick={() => { setScanning(false); setScanNotice(false); setFulfilledReward(null); setRedemptionCode('') }}>核銷下一張</button>
             </div>
           )}
 
