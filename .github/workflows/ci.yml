@@ -27,3 +27,8 @@ jobs:
 
     - name: Type Check
       run: npx tsc --noEmit
+
+    - name: Test Passport rewards database
+      run: |
+        export PATH="$(pg_config --bindir):$PATH"
+        python3 scripts/test-passport-rewards-db.py

@@ -26,14 +26,16 @@ interface RewardRedeemRpcResult {
 export async function redeemRewardItem(params: {
   rewardId: string;
   expectedPointsCost: number;
+  requestId: string;
 }): Promise<{ data: { balance: number; redemption: RewardRedemption } | null; error: Error | null }> {
   if (!supabase) {
     return { data: null, error: new Error('Supabase not configured') };
   }
 
-  const { data, error } = await supabase.rpc('redeem_reward_item', {
+  const { data, error } = await supabase.rpc('redeem_reward_item_v2', {
     p_reward_id: params.rewardId,
     p_expected_points_cost: params.expectedPointsCost,
+    p_request_id: params.requestId,
   });
 
   if (error) {
@@ -57,14 +59,16 @@ export async function redeemRewardItem(params: {
 export async function fulfillRewardRedemptionStaff(params: {
   redemptionCode: string;
   staffPassword: string;
+  confirm?: boolean;
 }): Promise<{ data: RewardRedemption | null; error: Error | null }> {
   if (!supabase) {
     return { data: null, error: new Error('Supabase not configured') };
   }
 
-  const { data, error } = await supabase.rpc('fulfill_reward_redemption_staff', {
+  const { data, error } = await supabase.rpc(params.confirm ? 'fulfill_reward_redemption_staff_v2' : 'inspect_reward_redemption_staff', {
     p_redemption_code: params.redemptionCode,
     p_staff_password: params.staffPassword,
+    ...(params.confirm ? { p_purchase_confirmed: true, p_no_other_discount: true } : {}),
   });
 
   if (error) {

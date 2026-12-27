@@ -11,6 +11,14 @@ export default function RedeemPage() {
   const [redeeming, setRedeeming] = useState(false)
   const [redeemSuccess, setRedeemSuccess] = useState(false)
   const [fulfilledReward, setFulfilledReward] = useState<RewardRedemption | null>(null)
+  const [preview, setPreview] = useState<RewardRedemption | null>(null)
+  const [purchaseConfirmed, setPurchaseConfirmed] = useState(false)
+  const [noOtherDiscount, setNoOtherDiscount] = useState(false)
+  function resetPreview() {
+    setPreview(null)
+    setPurchaseConfirmed(false)
+    setNoOtherDiscount(false)
+  }
   const [redeemError, setRedeemError] = useState<string | null>(null)
 
   async function handleRedeem(e: React.FormEvent) {
@@ -49,6 +57,7 @@ export default function RedeemPage() {
     if (code.length < 10) { setRedeemError('請輸入完整兌換碼'); return }
     if (!pwInput.trim()) { setRedeemError('請輸入店員密碼'); return }
 
+    if (preview && (!purchaseConfirmed || !noOtherDiscount)) return
     setRedeeming(true)
     setRedeemError(null)
     setFulfilledReward(null)
@@ -56,6 +65,7 @@ export default function RedeemPage() {
     const { data, error } = await fulfillRewardRedemptionStaff({
       redemptionCode: code,
       staffPassword: pwInput,
+      confirm: Boolean(preview && purchaseConfirmed && noOtherDiscount),
     })
 
     if (error) {
@@ -76,7 +86,12 @@ export default function RedeemPage() {
       return
     }
 
-    setFulfilledReward(data)
+    if (preview) {
+      setFulfilledReward(data)
+      resetPreview()
+    } else {
+      setPreview(data)
+    }
     setRedeeming(false)
   }
 
@@ -95,7 +110,8 @@ export default function RedeemPage() {
           <div className="redeem-toggle">
             <button
               type="button"
-              onClick={() => { setMode('reward'); setRedeemError(null); setRedeemSuccess(false) }}
+              disabled={redeeming}
+              onClick={() => { resetPreview(); setMode('reward'); setRedeemError(null); setRedeemSuccess(false) }}
               className={`redeem-toggle-btn${mode === 'reward' ? ' is-active' : ''}`}
               aria-pressed={mode === 'reward'}
             >
@@ -103,7 +119,8 @@ export default function RedeemPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setMode('passport'); setRedeemError(null); setFulfilledReward(null) }}
+              disabled={redeeming}
+              onClick={() => { resetPreview(); setMode('passport'); setRedeemError(null); setFulfilledReward(null) }}
               className={`redeem-toggle-btn${mode === 'passport' ? ' is-active' : ''}`}
               aria-pressed={mode === 'passport'}
             >
@@ -126,7 +143,8 @@ export default function RedeemPage() {
             <input
               type="password"
               value={pwInput}
-              onChange={e => { setPwInput(e.target.value); setRedeemError(null) }}
+              disabled={redeeming}
+              onChange={e => { resetPreview(); setPwInput(e.target.value); setRedeemError(null) }}
               placeholder="店員密碼"
               className="redeem-input"
               aria-label="店員密碼"
@@ -140,7 +158,8 @@ export default function RedeemPage() {
                   <input
                     type="text"
                     value={redemptionCode}
-                    onChange={e => { setRedemptionCode(e.target.value.toUpperCase()); setRedeemError(null); setFulfilledReward(null) }}
+                    disabled={redeeming}
+                    onChange={e => { resetPreview(); setRedemptionCode(e.target.value.toUpperCase()); setRedeemError(null); setFulfilledReward(null) }}
                     placeholder="AB12CD34EF56"
                     className="redeem-field-input"
                     aria-label="兌換碼 CODE"
@@ -149,10 +168,10 @@ export default function RedeemPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={redeeming || Boolean(fulfilledReward)}
+                  disabled={redeeming || Boolean(fulfilledReward) || Boolean(preview && (!purchaseConfirmed || !noOtherDiscount))}
                   className="member-button redeem-submit"
                 >
-                  {redeeming ? '核銷中...' : '核銷'}
+                  {redeeming ? '處理中...' : preview ? '確認核銷' : '查詢兌換券'}
                 </button>
               </div>
             ) : (
@@ -178,6 +197,15 @@ export default function RedeemPage() {
                 >
                   {redeeming ? '確認中...' : '確認兌換'}
                 </button>
+              </div>
+            )}
+            {preview && mode === 'reward' && (
+              <div className="redeem-checklist" role="status">
+                <strong>{preview.reward_name} · {preview.points_cost} 點</strong>
+                <p>有效至 {new Date(preview.expires_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })}</p>
+                <label><input type="checkbox" checked={purchaseConfirmed} disabled={redeeming} onChange={e => setPurchaseConfirmed(e.target.checked)} /> 已確認本筆消費且只使用一張券</label>
+                <br />
+                <label><input type="checkbox" checked={noOtherDiscount} disabled={redeeming} onChange={e => setNoOtherDiscount(e.target.checked)} /> 已確認無其他優惠併用</label>
               </div>
             )}
             {redeemError && <p className="redeem-error" role="alert">{redeemError}</p>}

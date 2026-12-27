@@ -90,14 +90,19 @@ export async function getUserPoints(userId: string, isLineId: boolean = false): 
  * 與 getUserPointsByIdentity 不同：讀取失敗回傳 null、不會假裝成 0 點，
  * 讓兌換畫面能分辨「真的 0 點」與「讀不到」（讀不到時不可顯示成可兌換）。
  */
-export async function getServerPointsBalance(authUserId: string): Promise<number | null> {
+export async function getServerPointsStatus(): Promise<{ balance: number; expiresAt: string | null } | null> {
+    if (!supabase) return null;
     try {
-        const profile = await resolveProfile({ authUserId });
-        return profile ? profile.points : null;
-    } catch (error) {
-        console.error('Error fetching server points balance:', error);
+        const { data, error } = await supabase.rpc('get_my_points_status');
+        if (error || !data?.ok || typeof data.balance !== 'number') return null;
+        return { balance: data.balance, expiresAt: data.expires_at ?? null };
+    } catch {
         return null;
     }
+}
+
+export async function getServerPointsBalance(_authUserId: string): Promise<number | null> {
+    return (await getServerPointsStatus())?.balance ?? null;
 }
 
 export async function getUserPointsByIdentity(identity: PointIdentity): Promise<number> {
