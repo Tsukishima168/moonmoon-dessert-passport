@@ -1,4 +1,5 @@
 import React from 'react';
+import { RewardCouponQr } from './RewardCouponQr';
 import { couponState, type RewardRedemption } from '../src/api/rewards';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric', day: 'numeric' });
@@ -20,7 +21,7 @@ export const RewardCouponList: React.FC<{ coupons: RewardRedemption[] | null | u
                   : state === 'used' ? `${row.fulfilled_at ? `${date(row.fulfilled_at)} ` : ''}已使用`
                   : state === 'expired' ? `${date(row.expires_at)} 已過期` : '已取消'}</span>
               </div>
-              {state === 'usable' && <><code>{row.redemption_code}</code><small>結帳時給店員看這組兌換碼</small></>}
+              {state === 'usable' && <><RewardCouponQr code={row.redemption_code} /><code>{row.redemption_code}</code><small>結帳時出示 QR Code 或下方兌換碼給店員。</small></>}
             </li>
           );
         })}</ul>}

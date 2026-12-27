@@ -535,3 +535,12 @@ aside.ku-universe-rail {
  .reward-card { display:grid; grid-template-columns:auto 1fr auto; align-items:center; padding:18px; }
  .reward-card .member-button { grid-column:1/-1; }
 }
+
+/* Passport coupon QR and local camera scanner. */
+.reward-coupon-qr { display:flex; justify-content:center; margin:12px auto; max-width:100%; }
+.reward-coupon-qr svg { display:block; width:200px; height:auto; max-width:100%; border-radius:6px; background:#fff; }
+.reward-coupons li>.reward-coupon-qr { justify-content:center; }
+.redeem-scan-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; }
+.redeem-scanner { padding:12px; border:1px solid var(--member-line); border-radius:14px; background:#fffdf8; display:grid; gap:10px; }
+.redeem-scanner video { display:block; width:100%; max-height:340px; aspect-ratio:1; object-fit:contain; background:#162319; border-radius:9px; }
+.redeem-scanner p,.redeem-scan-notice { font-size:14px; color:var(--member-ink); line-height:1.5; }
