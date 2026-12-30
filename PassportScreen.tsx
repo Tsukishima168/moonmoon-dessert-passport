@@ -29,6 +29,7 @@ import ProfileCenter from './components/ProfileCenter';
 import CheckinCard from './components/CheckinCard';
 import CheckinModal from './components/CheckinModal';
 import RewardShop from './components/RewardShop';
+import { MyStorePrizes } from './components/MyStorePrizes';
 import { KiwimuAchievementModal } from './components/kiwimu/KiwimuAchievementModal';
 import { KiwimuPanel } from './components/kiwimu/KiwimuPanel';
 import { KiwimuRewardTierCard } from './components/kiwimu/KiwimuRewardTierCard';
@@ -60,12 +61,13 @@ interface PassportScreenProps {
 }
 
 const normalizePublicPassportTab = (tab: string | null | undefined): PassportTab => (
-    tab === 'journey' || tab === 'rewards' ? tab : 'hub'
+    tab === 'journey' || tab === 'rewards' || tab === 'prizes' ? tab : 'hub'
 );
 
 const TAB_LABELS: Partial<Record<PassportTab, string>> = {
     hub: '會員首頁',
     journey: '我的集章',
+    prizes: '我的獎品',
 };
 
 const PASSPORT_TABS = (Object.entries(TAB_LABELS) as Array<[PassportTab, string]>).map(([key, label]) => ({ key, label }));
@@ -495,6 +497,7 @@ const PassportScreen: React.FC<PassportScreenProps> = ({
                 </header>
                 <div className="member-content">
                     <KiwimuTabs tabs={showRewardShop ? [...PASSPORT_TABS, { key: 'rewards' as const, label: '點數兌換' }] : PASSPORT_TABS} activeTab={activeTab} onChange={setActiveTab} />
+                    {activeTab === 'prizes' && <MyStorePrizes key={user?.id ?? 'guest'} />}
                     {activeTab === 'rewards' && showRewardShop && (
                         <RewardShop items={rewards.items} coupons={rewards.coupons} onRedeemed={() => { void rewards.reload(); void refreshPoints(); }} />
                     )}
