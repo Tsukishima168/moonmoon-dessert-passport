@@ -2,6 +2,16 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Keep the original draw proof out of analytics, URLs and OAuth callbacks.
+      (function () {
+        var match = /^#store_claim=([0-9a-f-]{36})$/i.exec(location.hash);
+        if (match) {
+          try { sessionStorage.setItem('passport.store.claim', match[1]); } catch (_) {}
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1F2F1F" />
     <meta name="description" content="登入 Kiwimu Passport，查看月島甜點集章紀錄、甜點訂單與已購 MBTI 報告。第一次來也可以先認識會員護照，再決定是否登入。" />

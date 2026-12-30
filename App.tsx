@@ -138,7 +138,7 @@ const scrubSensitiveClaimParamsFromUrl = () => {
   window.history.replaceState({}, '', `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`);
 };
 
-const PUBLIC_PASSPORT_TABS: PassportTab[] = ['hub', 'journey', 'rewards'];
+const PUBLIC_PASSPORT_TABS: PassportTab[] = ['hub', 'journey', 'rewards', 'prizes'];
 
 const getInitialScreen = (): Screen => {
   if (typeof window === 'undefined') {
