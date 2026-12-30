@@ -85,10 +85,13 @@ export function MyStorePrizes() {
                 <h3 className="font-bold">LINE@ 好友回訪加碼</h3>
                 <p className="text-sm">完成今日基本抽獎並保存獎品後，驗證月島 LINE@ 好友，下一營業日自動取得一次加碼。</p>
                 {wallet?.grants.map(g => <p key={g.eligible_on} className="font-bold">{g.eligible_on}　{g.consumed_at ? '已使用' : g.eligible_on === wallet.today ? '今日可用' : '等待開放'}</p>)}
-                {!isLoggedIn ? <button className="member-link" disabled={!isReady || busy} onClick={login}>登入 LINE 驗證好友</button>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {!isLoggedIn ? <button className="member-link" disabled={!isReady || !liff || busy} onClick={login}>登入 LINE 驗證好友</button>
                     : <button className="member-link" disabled={busy || !liff?.getAccessToken()} onClick={() => void perform('', liff?.getAccessToken() || undefined)}>驗證 LINE@ 好友並領取回訪資格</button>}
                 <a href="https://line.me/R/ti/p/@kiwimu" target="_blank" rel="noreferrer" className="member-link">加入月島 LINE@</a>
                 <a href="https://gacha.kiwimu.com/store" className="member-link">前往扭蛋活動</a>
+                </div>
+                {isReady && !liff && <p className="text-sm">LINE 登入目前無法使用，已保存的獎品仍可查看。</p>}
             </section>
             <details><summary>輸入原始獎品保存碼</summary><p className="text-sm">從原本抽獎結果頁複製保存碼，用來將該獎品存入目前帳號。</p>
                 <input className="w-full border p-2" aria-label="獎品保存碼" value={proof} onChange={e => setProof(e.target.value)} maxLength={36} />
